@@ -1,8 +1,8 @@
 # jameraServer76 — dockerized
 
-Runs the bundled Tibia 7.6 server in a hardened Docker container, so we can
-develop client software against a real wire-level 7.6 protocol target
-without trusting 9-year-old binaries to run on the host.
+Builds the Tibia 7.6 server from source and runs it in a hardened Docker
+container, so we can develop client software against a real wire-level 7.6
+protocol target without running 2017-era server code directly on the host.
 
 **Development use only.** Credentials below are intentionally trivial; do
 not expose port 7171 to anything beyond `localhost`.
@@ -90,8 +90,8 @@ followed by `up` restores this state.
 - otserv runs as UID 1000, `read_only: true`, `cap_drop: ALL`,
   `no-new-privileges:true`. Blast radius of a hypothetical compromise is
   limited to writing to `/tmp` (tmpfs) and TCP to mariadb.
-- The container does NOT use the pre-compiled `otserv` ELF in this repo
-  (built for glibc 2.6.32 in 2017). We rebuild from source.
+- The repo ships no prebuilt binaries; the `otserv` binary is always
+  compiled from `source 7.6/` inside the builder stage.
 - `config.lua` ships only local-dev DB settings matching
   `docker-compose.yml`. `entrypoint.sh` still rewrites the `SQL_*` lines
   from the `OTSERV_SQL_*` env vars at startup, so the compose file stays
