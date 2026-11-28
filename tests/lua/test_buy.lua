@@ -141,3 +141,20 @@ Test.case('failed transaction says NEEDMOREMONEY and does not update goods', fun
 	assert_eq(table.getn(Stubs.calls.goods), 1, 'goods only from open, not re-sent')
 	assert_true(string.find(lastCall(Stubs.calls.said), 'money') ~= nil, 'MESSAGE_NEEDMOREMONEY said')
 end)
+
+Test.case('accepted shop window requests refresh the idle timer', function()
+	Stubs.reset()
+	local npcHandler = openShop('rope,2120,50', 'rope,2120,8')
+
+	npcHandler.talkStart = 0
+	npcsystem_onShopEvent(PLAYER, SHOPEVENT_BUY, 2120, 0, 1)
+	assert_true(npcHandler.talkStart > 0, 'buy refreshes talkStart')
+
+	npcHandler.talkStart = 0
+	npcsystem_onShopEvent(PLAYER, SHOPEVENT_SELL, 2120, 0, 1)
+	assert_true(npcHandler.talkStart > 0, 'sell refreshes talkStart')
+
+	npcHandler.talkStart = 0
+	npcsystem_onShopEvent(PLAYER, SHOPEVENT_BUY, 9999, 0, 1)
+	assert_eq(npcHandler.talkStart, 0, 'rejected request does not refresh talkStart')
+end)

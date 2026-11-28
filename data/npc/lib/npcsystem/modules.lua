@@ -788,6 +788,9 @@ if(Modules == nil) then
 		if(entry == nil) then
 			return nil
 		end
+		-- Shop window activity counts as talking: without this the idle
+		-- timeout in NpcHandler:onThink closes the window mid-shopping.
+		npcHandler.talkStart = os.time()
 		return entry, amount
 	end
 
