@@ -67,7 +67,7 @@
 ---- CONNECTION SYSTEM ----
 
     -- server ip (the ip that server listens on)
-    IP = "149.56.108.250"
+    IP = "127.0.0.1"
 
     -- server port (the port that server listens on)
     Port = "7171"
@@ -100,10 +100,12 @@
     encryptionType = "plain"
 
     -- these settings are not used by SQLite
-    SQL_Host = "jamera.com.br"
+    -- Local-dev defaults matching docker/docker-compose.yml. At runtime
+    -- docker/entrypoint.sh rewrites these lines from the OTSERV_SQL_* env vars.
+    SQL_Host = "172.28.0.10"
     SQL_Port = 3306
-    SQL_User = "server"
-    SQL_Pass = "159TibOt@"
+    SQL_User = "otserv"
+    SQL_Pass = "dev-otserv-pass-not-for-prod"
 	
 
 
@@ -130,13 +132,13 @@
     WorldName = "Tibia World"
 
     -- server owner name
-    OwnerName = "John/Bruno Of God"
+    OwnerName = "Server Admin"
 
     -- server owner email
-    OwnerEmail = "contato@jamera.com.br"
+    OwnerEmail = "admin@example.invalid"
 
     -- server url
-    URL = "http://www.jamera.com.br/"
+    URL = "http://localhost/"
 
     -- server location
     Location = "Brazil"

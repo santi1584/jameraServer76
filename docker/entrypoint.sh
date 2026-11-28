@@ -5,11 +5,12 @@
 #   1. Wait until the mariadb sidecar is reachable. otserv crashes hard if
 #      the database isn't there at startup, and compose's `depends_on` only
 #      waits for the container to *start*, not for MySQL itself to be ready.
-#   2. Patch config.lua to point at our local mariadb instead of the
-#      hardcoded `jamera.com.br` credentials the upstream repo ships with.
-#      Without this the binary would attempt an outbound connection to a
-#      third-party MySQL on every boot. (Network egress is also blocked at
-#      the compose level as defence in depth.)
+#   2. Patch the SQL_* lines in config.lua from the OTSERV_SQL_* env vars.
+#      The committed config.lua already carries local-dev defaults that
+#      match docker-compose.yml, but compose is the source of truth: change
+#      the credentials or DB address there and this keeps config.lua in sync
+#      without editing the file. (Network egress is also blocked at the
+#      compose level as defence in depth.)
 #
 # All five OTSERV_SQL_* values come from docker-compose.yml env vars and
 # default to safe values for local dev — never run this image without the

@@ -90,9 +90,7 @@ RUN ./configure \
 # at startup. No compilers, no headers, no source. Runs as a non-root user
 # with a read-only root filesystem and all Linux capabilities dropped (see
 # docker-compose.yml). Network egress is also blocked at the compose level so
-# even if a Lua script tried to phone home (the upstream config.lua bakes in
-# remote DB creds for jamera.com.br — entrypoint.sh sed-patches them out),
-# the syscall just fails.
+# even if a Lua script tried to phone home, the syscall just fails.
 # ============================================================================
 FROM ubuntu:18.04 AS runtime
 
@@ -120,8 +118,9 @@ RUN useradd --create-home --uid 1000 --shell /bin/bash otserv
 
 WORKDIR /app
 
-# Bring the compiled binary in, plus the game data tree and the upstream
-# config.lua (which entrypoint.sh sed-patches before the server starts).
+# Bring the compiled binary in, plus the game data tree and config.lua (which
+# ships local-dev SQL defaults; entrypoint.sh re-applies the SQL_* values from
+# the compose env vars before the server starts).
 COPY --from=builder /src/source/otserv /app/otserv
 COPY --from=builder /src/jamera/data /app/data
 COPY --from=builder /src/jamera/config.lua /app/config.lua
