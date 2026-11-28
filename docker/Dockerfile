@@ -3,9 +3,7 @@
 # ============================================================================
 # Stage 1 — builder
 # ----------------------------------------------------------------------------
-# Compile the otserv binary from the bundled C++ source. We do *not* use the
-# pre-compiled `otserv` ELF shipped in the repo (it was built for glibc 2.6.32
-# in 2017; we don't trust opaque 9-year-old binaries running on modern hosts).
+# Compile the otserv binary from the bundled C++ source.
 # Ubuntu 18.04 is old enough that 2017-era OTServ C++ compiles cleanly and
 # new enough that boost 1.65, lua 5.1, libxml2, libmysqlclient, libpq, and
 # unixodbc are all one apt-get away.
