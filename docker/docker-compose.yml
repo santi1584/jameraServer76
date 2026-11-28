@@ -30,9 +30,10 @@ services:
       MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
     volumes:
       - mariadb-data:/var/lib/mysql
-      # The SQL dump from the upstream repo bootstraps the schema on first
-      # boot. MariaDB's init system picks up any *.sql under this directory
-      # and runs them. Path is relative to this compose file's location.
+      # The (anonymized) SQL dump bootstraps the schema, game world and a
+      # dev login (account 1 / password 1) on first boot. MariaDB's init
+      # system picks up any *.sql under this directory and runs them. Path
+      # is relative to this compose file's location.
       - ../ot_teste3.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
     networks:
       otserv-net:

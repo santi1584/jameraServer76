@@ -12,7 +12,8 @@ not expose port 7171 to anything beyond `localhost`.
 Two containers on a private bridge network:
 
 - **`jamera-mariadb`** — MariaDB 10.6 holding accounts/characters/items.
-  Schema bootstraps from `../ot_teste3.sql` on first boot.
+  Schema and seed data (anonymized world plus the dev account) bootstrap
+  from `../ot_teste3.sql` on first boot.
 - **`jamera-otserv`** — the compiled `otserv` binary. Non-root, read-only
   root filesystem, no Linux capabilities, no-new-privileges. Listens on
   port 7171.
@@ -36,7 +37,7 @@ The first boot does a lot:
 1. Builds the otserv image (compiles 72k LOC of C++; subsequent builds are
    cached and take <30 seconds unless source changes).
 2. Pulls the mariadb image.
-3. mariadb runs the SQL dump to create the schema.
+3. mariadb runs the SQL dump to create the schema and seed data.
 4. otserv waits for mariadb to be healthy, then starts.
 
 You'll see otserv output ending with `Tibia World RPG OldSchool Server
@@ -74,27 +75,13 @@ docker compose exec otserv bash
 docker compose exec mariadb mariadb -uotserv -pdev-otserv-pass-not-for-prod ot_teste3
 ```
 
-## Creating an in-game account
+## Logging in
 
-The upstream SQL dump may not seed default accounts. Easiest path is to
-create one directly in the DB:
-
-```bash
-docker compose exec mariadb mariadb -uotserv -pdev-otserv-pass-not-for-prod ot_teste3 -e \
-  "INSERT INTO accounts (id, password, email, premend, blocked, deleted, warned, warnings) \
-   VALUES (1, '1', 'dev@local', 0, 0, 0, 0, 0);"
-```
-
-That gives you account `1` / password `1`. (The server stores passwords as
-plain text — fine for local dev only.) Then connect with a Tibia 7.6
-client and create a character.
-
-If the dump's existing players are attached to accounts that no longer
-exist, you can reassign one to your account number:
-
-```sql
-UPDATE players SET account_id = 1 WHERE name = 'GOD Bruno';
-```
+The SQL dump seeds a dev account: account `1`, password `1` (passwords are
+stored as plain text, which is fine for local dev only). It owns the god
+character `GOD Bruno`. Every other account in the dump has been anonymized
+and has a random password, so use account 1. `docker compose down -v`
+followed by `up` restores this state.
 
 ## Security notes
 
@@ -105,9 +92,10 @@ UPDATE players SET account_id = 1 WHERE name = 'GOD Bruno';
   limited to writing to `/tmp` (tmpfs) and TCP to mariadb.
 - The container does NOT use the pre-compiled `otserv` ELF in this repo
   (built for glibc 2.6.32 in 2017). We rebuild from source.
-- The upstream `config.lua` bakes in remote DB credentials pointing at
-  `jamera.com.br:3306`. `entrypoint.sh` sed-patches the config to point
-  at the local mariadb before the binary ever reads it.
+- `config.lua` ships only local-dev DB settings matching
+  `docker-compose.yml`. `entrypoint.sh` still rewrites the `SQL_*` lines
+  from the `OTSERV_SQL_*` env vars at startup, so the compose file stays
+  the single source of truth for the DB address and credentials.
 
 ## Modernization patches
 

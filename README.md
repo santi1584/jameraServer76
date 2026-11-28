@@ -1,33 +1,62 @@
-# Custom Tibia OT server version 7.6
+# jameraServer76
 
-Server for tibia, based on version 7.6. This server is with the source code compiled for Linux, however it can be easily compiled for windows.
+A Tibia 7.6 OpenTibia server (C++ source in `source 7.6/`, game data in
+`data/`), forked from the 2017 "Jamera OldSchool" server and maintained as a
+local development target. It ships the original map, monsters, items, NPCs
+and quests, plus a few protocol additions such as the NPC shop window (see
+`docs/protocol/`).
 
-Server with monster, items, npcs and own missions
+This fork serves the **otclient-web** browser client: the server speaks the
+7.6 wire protocol on port 7171 and the web client connects to it.
 
-- Utilities Link for editing and to a virtual machine (Vitural Box) with the server cloned, installed, running:
-https://mega.nz/#F!kToiUCBB!bQ5z7P_pR2w90AAMLnCjdQ!saZCBawZ
-user: ubuntuserver
-password: pinacles
+## Quick start
 
-## Instructions to open the server:
+The server runs only through Docker. Full details, hardening notes and
+troubleshooting are in [`docker/README.md`](docker/README.md).
 
-To open the server follow these steps:
-- git clone https://github.com/santi1584/jameraServer76;
-- Import database db.sql on mysql server 
-- cd jameraServer76;
-- vi config.lua;
-- edit the lines 97 ~ 103 with your data;
-- ./otserv
-- follow the steps to configure the client on the link: https://github.com/brunoofgod/jameraClient76
+```bash
+cd docker
+docker compose up --build      # first build takes a few minutes
+```
 
+On first boot MariaDB loads `ot_teste3.sql` (an anonymized copy of the
+original world: houses, guilds and characters intact, personal data
+removed), then the server starts on `127.0.0.1:7171`.
 
+## Dev login
 
-## Instructions to open the server in the virtual machine (easy);
+| Account | Password |
+| ------- | -------- |
+| `1`     | `1`      |
 
-- Open the virtual machine in the Virtual Box software;
-- User: ubuntuserver / Password: pinacles
-- cd /servers/classicrpg-server
-- vi config.lua;
-- edit the lines 97 ~ 103 with your data;
-- ./otserver
-- follow the steps to configure the client on the link: https://github.com/brunoofgod/jameraClient76
+Account 1 owns the god character **GOD Bruno**. It is seeded by the SQL
+dump, so no manual setup is needed. To reset the world to this state, run
+`docker compose down -v && docker compose up` from `docker/`.
+
+These credentials, and the database credentials in `config.lua` and
+`docker/docker-compose.yml`, are for local development only. Don't expose
+the server beyond `localhost`.
+
+## Customizing: `overrides/`
+
+Changes to the server go in `overrides/` as full-file copies, so the
+upstream `source 7.6/` and `data/` trees stay untouched. The Docker build
+lays `overrides/source/` and `overrides/data/` over them before compiling.
+See [`overrides/README.md`](overrides/README.md) for the workflow and
+`overrides/diff.sh` for a diff of everything customized.
+
+## Layout
+
+- `source 7.6/`: C++ server source (built inside Docker)
+- `data/`: game data (map, monsters, NPCs, spells, scripts)
+- `config.lua`: server config; `docker/entrypoint.sh` rewrites its SQL
+  settings from the compose environment at startup
+- `ot_teste3.sql`: database schema and seed data
+- `overrides/`: local customizations layered over `source 7.6/` and `data/`
+- `docker/`: Dockerfile, compose stack and docs
+- `docs/`: protocol notes
+- `tests/`: Lua tests (`tests/run-lua-tests.sh`)
+
+## License
+
+GPL; see `General Public License.TXT`.
