@@ -102,9 +102,10 @@ def test_step_confirmation_latency(connect, measurements):
 
 def test_reply_after_back_to_back_packets_latency(connect, measurements):
     """A move and a turn sent back to back are handled by two consecutive
-    dispatcher tasks. The second task's output often finds the first write
-    still in flight (Connection::send then re-queues it); it must still go
-    out promptly, and after the move."""
+    dispatcher tasks, each sending its own output. The turn must go out
+    promptly and after the move. (If the move's write were still in flight,
+    Connection::send would re-queue the turn; on loopback the write usually
+    completes first, so this does not reliably reach that path.)"""
     conn = connect("Latency Test 2")
     samples = []
 
