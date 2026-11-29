@@ -13,7 +13,8 @@ from tibia76 import GameConnection, LoginError, fetch_character_list
 
 def test_login_lists_test_characters(server):
     chars = fetch_character_list(*server, TEST_ACCOUNT, TEST_PASSWORD)
-    assert sorted(chars.names) == sorted(TEST_CHARACTERS)
+    # other tests add their own characters to the account
+    assert set(TEST_CHARACTERS) <= set(chars.names)
     assert chars.motd  # "<MOTD_Num>\n<MOTD>"
     for c in chars.characters:
         assert c.world == "Tibia World"

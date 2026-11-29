@@ -1701,7 +1701,11 @@ void Player::onThink(uint32_t interval)
 
 	idleTime += interval;
 	if(idleTime >= (g_config.getNumber(ConfigManager::MAX_IDLE_TIME) * 60000) + 60000 && getAccessLevel() < 2) {
-		g_game.removeCreature(this);
+		if(client){
+			client->sendTextMessage(MSG_STATUS_WARNING, "You have been disconnected for being idle.");
+		}
+		//closes the connection too; removal during creature iteration is deferred to cleanup()
+		kickPlayer();
 	}
 	else if(client && idleTime == 60000 * (g_config.getNumber(ConfigManager::MAX_IDLE_TIME)) && getAccessLevel() < 2){
 		char buffer[100];
