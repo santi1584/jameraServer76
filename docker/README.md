@@ -9,7 +9,7 @@ not expose port 7171 to anything beyond `localhost`.
 
 ## What's running
 
-Two containers on a private bridge network:
+Three containers on a private bridge network:
 
 - **`jamera-mariadb`** — MariaDB 10.6 holding accounts/characters/items.
   Schema and seed data (anonymized world plus the dev account) bootstrap
@@ -17,6 +17,10 @@ Two containers on a private bridge network:
 - **`jamera-otserv`** — the compiled `otserv` binary. Non-root, read-only
   root filesystem, no Linux capabilities, no-new-privileges. Listens on
   port 7171.
+
+- **`jamera-db-backup`** — MariaDB 10.6 image running `backup.sh`: one
+  database dump shortly after start, then one per day. See
+  [Backups](#backups).
 
 Only the otserv container's `7171` is exposed to the host, and only on
 `127.0.0.1`. The mariadb port stays internal.
@@ -74,6 +78,46 @@ docker compose exec otserv bash
 # Shell into the mariadb container to inspect schema
 docker compose exec mariadb mariadb -uotserv -pdev-otserv-pass-not-for-prod ot_teste3
 ```
+
+## Backups
+
+The `db-backup` service runs `mariadb-dump --single-transaction` (a
+consistent snapshot, no table locks, the game keeps running) and writes
+gzipped dumps to **`docker/backups/`** on the host (gitignored), named
+`ot_teste3-<UTC timestamp>.sql.gz`. The first dump is taken 30 seconds
+after the stack starts, then one every 24 hours. Only the newest 7 files
+are kept; set `BACKUP_KEEP=14` (shell or `docker/.env`) to change that.
+The server's own `DatabaseBackupAtSave` option no longer exists: backups
+happen outside the game process.
+
+Create the folder before the first `up` so it is owned by you rather than
+root: `mkdir -p docker/backups`. The container runs as UID/GID 1000; if
+yours differs on Linux, set `BACKUP_UID` / `BACKUP_GID`.
+
+Take a backup by hand (also prunes to the retention limit):
+
+```bash
+docker compose exec db-backup sh /backup.sh once
+ls -l backups/
+```
+
+Restore into a fresh volume (this wipes the current data):
+
+```bash
+docker compose down -v                    # removes the mariadb-data volume
+docker compose up -d mariadb              # empty database; wait until healthy
+# Restore as root: the dump contains triggers with DEFINER=root.
+gunzip -c backups/ot_teste3-<timestamp>.sql.gz | \
+  docker compose exec -T mariadb mariadb -uroot -pdev-root-pass-not-for-prod ot_teste3
+docker compose up -d
+```
+
+On a fresh volume the init script loads `../ot_teste3.sql` first; the
+restore then overwrites every table, because the dump drops and recreates
+them. Log in with an existing character to confirm.
+
+`tests/test-db-backup.sh` exercises dump, retention and restore against
+throwaway containers (needs only Docker) and runs in CI.
 
 ## Logging in
 

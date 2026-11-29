@@ -142,7 +142,6 @@ public:
 		CLEAN_CORPSES_SAVE,
 		SPELLS_ORANGE,
 		FREE_PREMIUM,
-		DATABASE_BACKUP_ATSAVE,
 		LAST_BOOL_CONFIG /* this must be the last one */
 };
 

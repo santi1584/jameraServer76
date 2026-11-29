@@ -33,3 +33,6 @@
 *.orig
 *~
 .svn/
+
+# Database dumps written by the db-backup service
+/docker/backups/

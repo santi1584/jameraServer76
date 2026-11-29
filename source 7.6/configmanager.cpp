@@ -163,7 +163,6 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confBool[SPELLS_ORANGE] = getGlobalBoolean(L, "spellTalkInOrange", false);
 	m_confString[SERVER_PRIORITY] = getGlobalString(L, "serverPriority", "aboveNormal");
 	m_confBool[FREE_PREMIUM] = getGlobalBoolean(L, "freePremium", false);
-    m_confBool[DATABASE_BACKUP_ATSAVE] = getGlobalBoolean(L, "DatabaseBackupAtSave", true);
     m_confString[TYPE_FORMULA] = getGlobalString(L, "ExpFormulaType", "original");
 	
 	// Real Tibia Save System part
