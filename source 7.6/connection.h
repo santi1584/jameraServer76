@@ -93,6 +93,7 @@ private:
 		m_socketClosed = false;
 		m_writeError = false;
 		m_readError = false;
+		m_hasQueuedOutput = false;
 
 #ifdef __ENABLE_SERVER_DIAGNOSTIC__
 		connectionCount++;
@@ -143,6 +144,8 @@ private:
 
 	bool m_writeError;
 	bool m_readError;
+	// send() handed a message back to the pool because a write was in flight
+	bool m_hasQueuedOutput;
 
 	int32_t m_pendingWrite;
 	std::list <OutputMessage_ptr> m_outputQueue;

@@ -114,36 +114,29 @@ void OutputMessagePool::sendAll()
 
 	for(it = m_autoSendOutputMessages.begin(); it != m_autoSendOutputMessages.end(); ){
 		OutputMessage_ptr omsg = *it;
-		#ifdef __NO_PLAYER_SENDBUFFER__
-		//use this define only for debugging
-		bool v = 1;
-		#else
-		//It will send only messages bigger then 1 kb or with a lifetime greater than 10 ms
-		bool v = omsg->getMessageLength() > 1024 || (m_frameTime - omsg->getFrame() > 10);
+		// Send everything the task produced. This used to hold a message
+		// back until it was over 1 KB or older than 10 ms, but nothing woke
+		// the dispatcher to re-check, so output waited for the next unrelated
+		// task: 10 to 100 ms on a quiet server (issue #14). One task's output
+		// for a player is still one packet.
+		#ifdef __DEBUG_NET_DETAIL__
+		std::cout << "Sending message - ALL" << std::endl;
 		#endif
-		if(v){
-			#ifdef __DEBUG_NET_DETAIL__
-			std::cout << "Sending message - ALL" << std::endl;
-			#endif
 
-			if(omsg->getConnection()){
-				if(!omsg->getConnection()->send(omsg)){
-					// Send only fails when connection is closing (or in error state)
-					// This call will free the message
-					omsg->getProtocol()->onSendMessage(omsg);
-				}
+		if(omsg->getConnection()){
+			if(!omsg->getConnection()->send(omsg)){
+				// Send only fails when connection is closing (or in error state)
+				// This call will free the message
+				omsg->getProtocol()->onSendMessage(omsg);
 			}
-			else{
-				#ifdef __DEBUG_NET__
-				std::cout << "Error: [OutputMessagePool::send] NULL connection." << std::endl;
-				#endif
-			}
-
-			it = m_autoSendOutputMessages.erase(it);
 		}
 		else{
-			++it;
+			#ifdef __DEBUG_NET__
+			std::cout << "Error: [OutputMessagePool::send] NULL connection." << std::endl;
+			#endif
 		}
+
+		it = m_autoSendOutputMessages.erase(it);
 	}
 }
 

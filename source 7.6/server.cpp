@@ -89,6 +89,11 @@ void Server::openListenSocket()
 void Server::onAccept(Connection* connection, const boost::system::error_code& error)
 {
 	if(!error){
+		// Game traffic is many small writes; don't let Nagle hold them back
+		// waiting for the client's (possibly delayed) ACK. A failure to set
+		// the option must not refuse the connection, so the error is ignored.
+		boost::system::error_code ec;
+		connection->getHandle().set_option(boost::asio::ip::tcp::no_delay(true), ec);
 		connection->acceptConnection();
 		#ifdef __DEBUG_NET_DETAIL__
 		std::cout << "accept - OK" << std::endl;

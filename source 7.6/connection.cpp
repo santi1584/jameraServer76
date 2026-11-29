@@ -335,6 +335,9 @@ bool Connection::send(OutputMessage_ptr msg)
 		TRACK_MESSAGE(msg);
 		OutputMessagePool* outputPool = OutputMessagePool::getInstance();
 		outputPool->addToAutoSend(msg);
+		// onWriteOperation wakes the dispatcher to send it once the write
+		// in flight completes.
+		m_hasQueuedOutput = true;
 	}
 	m_connectionLock.unlock();
 	return true;
@@ -384,6 +387,18 @@ void Connection::onWriteOperation(OutputMessage_ptr msg, const boost::system::er
 			m_connectionLock.unlock();
 		}
 		return;
+	}
+
+	if(m_hasQueuedOutput && m_pendingWrite == 0){
+		m_hasQueuedOutput = false;
+		if(!m_writeError){
+			// The re-queued message only leaves when the dispatcher next runs
+			// OutputMessagePool::sendAll, which it does after every task. On
+			// a quiet server the next task can be 100 ms away, so post one.
+			// Lock order: the task lock is never held while taking another.
+			Dispatcher::getDispatcher().addTask(createTask(
+				boost::bind(&OutputMessagePool::sendAll, OutputMessagePool::getInstance())));
+		}
 	}
 
 	m_connectionLock.unlock();
