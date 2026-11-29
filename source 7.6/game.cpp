@@ -2052,7 +2052,10 @@ bool Game::playerMove(uint32_t playerId, Direction direction)
 	int32_t delay = player->getWalkDelay(direction);
 	if(delay > 0){
 		player->setNextAction(OTSYS_TIME() + player->getStepDuration());
-		SchedulerTask* task = createSchedulerTask( ((uint32_t)delay), boost::bind(&Game::playerMove, this,
+		// Fire exactly when the current step ends. When the task runs, playerMove
+		// recomputes the delay from lastStep; if it wakes a millisecond early it
+		// queues itself again for the remaining (smaller, >= 1 ms) delay.
+		SchedulerTask* task = createPreciseSchedulerTask( ((uint32_t)delay), boost::bind(&Game::playerMove, this,
 			playerId, direction));
 		player->setNextWalkTask(task);
 		return false;
@@ -2292,6 +2295,9 @@ bool Game::playerStopAutoWalk(uint32_t playerId)
 	if(!player || player->isRemoved())
 		return false;
 
+	// Also drop a step queued by playerMove while the previous step was still
+	// running; otherwise it fires after the client has asked to stop.
+	player->setNextWalkTask(NULL);
 	player->stopWalk();
 	return true;
 }

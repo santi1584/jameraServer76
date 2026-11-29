@@ -169,14 +169,17 @@ def test_session_output_complete_and_in_order(connect):
     conn = connect("Latency Test 3")
     start = conn.position
     confirmed = []
-    original = conn.wait_for_self_move
+    # Record every confirmed step, whichever wait the helpers use
+    # (step_somewhere uses wait_for_step, on_step uses wait_for_self_move).
+    def recording(original):
+        def wait(timeout=5.0):
+            move = original(timeout)
+            confirmed.append((move.from_pos, move.to_pos))
+            return move
+        return wait
 
-    def recording_wait(timeout=5.0):
-        move = original(timeout)
-        confirmed.append((move.from_pos, move.to_pos))
-        return move
-
-    conn.wait_for_self_move = recording_wait
+    conn.wait_for_self_move = recording(conn.wait_for_self_move)
+    conn.wait_for_step = recording(conn.wait_for_step)
 
     def step(direction):
         before = conn.position
