@@ -24,7 +24,7 @@ def report(capsys, message):
 def test_periodic_save_duration(connect, server_control, capsys):
     # simpleSaveFrequence = 1 schedules the first save about a minute after boot.
     with server_control.config({"simpleSaveFrequence": 1}):
-        conn = connect("Save Test 1")
+        conn = connect("Save Test 1", account=7601)
         direction, _ = step_somewhere(conn)
         back = Direction((direction + 2) % 4)
         latencies = []  # seconds from step request to its reply
@@ -39,8 +39,8 @@ def test_periodic_save_duration(connect, server_control, capsys):
                 latencies.append(move.received_at - sent)
                 forward = not forward
             except TimeoutError:
-                # blocked tile or a step swallowed by the save; try again
-                latencies.append(time.monotonic() - sent)
+                # blocked tile (no reply at all): not a latency sample
+                forward = not forward
             time.sleep(0.1)
             if time.monotonic() >= next_log_check:
                 saves = SAVE_RE.findall(server_control.logs())

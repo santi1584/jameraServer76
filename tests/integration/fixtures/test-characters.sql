@@ -17,8 +17,12 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9101, 'Idle Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
--- Save tests (test_save*.py).
+-- Save tests (test_save*.py): their own account so test_login's list of
+-- account 7600 characters is unchanged.
+INSERT INTO `accounts` (`id`, `password`, `email`, `premend`, `blocked`, `deleted`, `warned`, `warnings`) VALUES
+(7601, 'test', 'integration-tests@local', 0, 0, 0, 0, 0);
+
 INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
-(9401, 'Save Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9402, 'Save Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9403, 'Save Test 3', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+(9401, 'Save Test 1', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9402, 'Save Test 2', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9403, 'Save Test 3', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
