@@ -57,6 +57,7 @@ protected:
 	uint32_t m_eventid;
 	
 	friend SchedulerTask* createSchedulerTask(uint32_t, boost::function<void (void)>);
+	friend SchedulerTask* createPreciseSchedulerTask(uint32_t, boost::function<void (void)>);
 };
 
 inline SchedulerTask* createSchedulerTask(uint32_t delay, boost::function<void (void)> f)
@@ -65,6 +66,16 @@ inline SchedulerTask* createSchedulerTask(uint32_t delay, boost::function<void (
     if(delay < SCHEDULER_MINTICKS){
         delay = SCHEDULER_MINTICKS;
     }
+	return new SchedulerTask(delay, f);
+}
+
+// Like createSchedulerTask, but without the SCHEDULER_MINTICKS floor, for the
+// few tasks whose deadline a player can feel (a queued step must fire when the
+// current step ends, not up to 50 ms later). The caller must pass a real,
+// positive delay and must not reschedule itself in a tight loop.
+inline SchedulerTask* createPreciseSchedulerTask(uint32_t delay, boost::function<void (void)> f)
+{
+	assert(delay != 0);
 	return new SchedulerTask(delay, f);
 }
 
