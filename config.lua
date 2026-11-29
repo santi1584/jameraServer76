@@ -277,6 +277,14 @@
 	cleanCorpsesAtSave = true
 	-- Simple save frequence (in minutes)
 	simpleSaveFrequence = 5
+	-- Map save frequence (in minutes): how often the items inside houses are
+	-- written to the database. 0 = only on the daily server save and on
+	-- shutdown. The periodic simple save above writes players, global storage
+	-- and the house table (owners, rent) but NOT house contents, because
+	-- writing every house stalls the game. TRADE-OFF: after a crash, house
+	-- contents can be up to this many minutes old, while characters are at
+	-- most simpleSaveFrequence minutes old.
+	mapSaveFrequence = 30
 	-- Warn players about saving? (good for big servers)
 	saveWarning = false
 	-- save players? WARNING: YOU SHOULD JUST SET NO IF IT'S AN ENFORCED OTSERV

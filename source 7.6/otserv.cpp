@@ -517,6 +517,13 @@ void mainLoader(const CommandLineOptions& command_opts)
             boost::bind(&Game::callSave, &g_game)));
     }
     
+    //map save (houses and their items), separate from the simple save
+    int32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
+    if(mapSaveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask(mapSaveFrequence * 60000,
+            boost::bind(&Game::callMapSave, &g_game)));
+    }
+    
     //auto clean system
     int32_t autoCleanFrequence = g_config.getNumber(ConfigManager::AUTO_CLEAN_FREQUENCE);
     if(autoCleanFrequence > 0){

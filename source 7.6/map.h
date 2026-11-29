@@ -191,6 +191,12 @@ public:
 	bool saveMap();
 
 	/**
+	* Save only the house table (owner, rent paid until, warnings), not the
+	* items inside the houses. Cheap: one row per house.
+	*/
+	bool saveHouseInfo();
+
+	/**
 	* Get a single tile.
 	* \return A pointer to that tile.
 	*/
