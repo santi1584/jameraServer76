@@ -16,3 +16,9 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9003, 'Test Three', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9101, 'Idle Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
+-- Save tests (test_save*.py).
+INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
+(9401, 'Save Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9402, 'Save Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9403, 'Save Test 3', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
