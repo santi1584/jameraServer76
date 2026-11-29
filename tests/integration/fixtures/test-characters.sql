@@ -16,12 +16,8 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9003, 'Test Three', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
--- Output latency tests (test_output_latency.py), one character per test, on
--- their own account so the account 7600 character list stays as above.
-INSERT INTO `accounts` (`id`, `password`, `email`, `premend`, `blocked`, `deleted`, `warned`, `warnings`) VALUES
-(7601, 'test', 'integration-tests@local', 0, 0, 0, 0, 0);
-
+-- Output latency tests (test_output_latency.py), one character per test.
 INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
-(9301, 'Latency Test 1', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9302, 'Latency Test 2', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9303, 'Latency Test 3', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+(9301, 'Latency Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9302, 'Latency Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9303, 'Latency Test 3', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);

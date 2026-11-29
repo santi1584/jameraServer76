@@ -9,9 +9,6 @@ Each sample is taken after the previous reply plus the step cooldown, so the
 server never delays the move itself (Game::playerMove reschedules a step
 that arrives before the cooldown is over). What remains is network and
 output-buffer latency. The client sets TCP_NODELAY on its own socket.
-
-The characters belong to their own account (7601), so the account 7600
-character list that test_login checks is unchanged.
 """
 
 import statistics
@@ -19,9 +16,6 @@ import time
 
 from test_walk import step_somewhere
 from tibia76 import ConnectionClosed, Direction, LoginError, find_creature_turn, find_self_move
-
-LATENCY_ACCOUNT = 7601
-LATENCY_PASSWORD = "test"
 
 SAMPLES = 25
 # A level 1 character's step takes well under a second on any ground.
@@ -60,10 +54,6 @@ def perpendicular(direction):
     return Direction.EAST if direction in (Direction.NORTH, Direction.SOUTH) else Direction.NORTH
 
 
-def login(connect, name):
-    return connect(name, account=LATENCY_ACCOUNT, password=LATENCY_PASSWORD)
-
-
 def walk_back_and_forth(conn, samples, on_step):
     """Find a free step from the spawn, then step back and forth along it
     until on_step(direction) has returned True `samples` times. on_step
@@ -88,7 +78,7 @@ def walk_back_and_forth(conn, samples, on_step):
 def test_step_confirmation_latency(connect, measurements):
     """A single step from standstill is confirmed (our own 0x6D) within a
     few milliseconds, not after the next 100 ms creature tick."""
-    conn = login(connect, "Latency Test 1")
+    conn = connect("Latency Test 1")
     samples = []
     frames_before = len(conn.frames)
 
@@ -115,7 +105,7 @@ def test_reply_after_back_to_back_packets_latency(connect, measurements):
     dispatcher tasks. The second task's output often finds the first write
     still in flight (Connection::send then re-queues it); it must still go
     out promptly, and after the move."""
-    conn = login(connect, "Latency Test 2")
+    conn = connect("Latency Test 2")
     samples = []
 
     def step_and_turn(direction):
@@ -175,7 +165,7 @@ def test_session_output_complete_and_in_order(connect):
     """Login, a few steps and logout: every step is confirmed exactly once
     and in order, the server closes the connection on logout, and a new
     login finds the character where the last confirmed step left it."""
-    conn = login(connect, "Latency Test 3")
+    conn = connect("Latency Test 3")
     start = conn.position
     confirmed = []
     original = conn.wait_for_self_move
@@ -212,7 +202,7 @@ def test_session_output_complete_and_in_order(connect):
     deadline = time.monotonic() + 30.0
     while True:
         try:
-            again = login(connect, "Latency Test 3")
+            again = connect("Latency Test 3")
             break
         except (LoginError, ConnectionClosed, OSError):
             if time.monotonic() > deadline:
