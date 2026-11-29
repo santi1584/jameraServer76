@@ -1,0 +1,157 @@
+"""Fixtures for the end-to-end tests.
+
+The stack is started by tests/run-integration-tests.sh, which exports:
+
+  JAMERA_TEST_HOST / JAMERA_TEST_PORT    where the game server listens
+  JAMERA_TEST_COMPOSE_PROJECT / _FILE    so `server_control` can restart the
+                                         server with other config values
+  OTSERV_CONFIG_OVERRIDES                the run's baseline config overrides
+
+Running pytest by hand against an already running stack works too; only
+`server_control` needs the compose variables (its tests skip otherwise).
+"""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import subprocess
+import time
+from typing import Dict, List, Optional, Union
+
+import pytest
+
+from tibia76 import ConnectionClosed, GameConnection, LoginError, fetch_character_list
+
+TEST_ACCOUNT = 7600
+TEST_PASSWORD = "test"
+# Ordinary (group 1, access 0) characters seeded by fixtures/test-characters.sql.
+TEST_CHARACTERS = ["Test One", "Test Two", "Test Three", "Test Four"]
+
+DEV_ACCOUNT = 1
+DEV_PASSWORD = "1"
+DEV_CHARACTER = "GOD Bruno"
+
+HOST = os.environ.get("JAMERA_TEST_HOST", "127.0.0.1")
+PORT = int(os.environ.get("JAMERA_TEST_PORT", "17171"))
+STARTUP_TIMEOUT = float(os.environ.get("JAMERA_TEST_STARTUP_TIMEOUT", "300"))
+
+
+def wait_until_ready(host: str, port: int, timeout: float) -> None:
+    """Block until the login server returns a character list. A merely open
+    port is not enough: docker's port proxy accepts connections before the
+    server listens, and the server refuses logins while the world loads."""
+    deadline = time.monotonic() + timeout
+    last_error: Optional[BaseException] = None
+    while time.monotonic() < deadline:
+        try:
+            fetch_character_list(host, port, TEST_ACCOUNT, TEST_PASSWORD, timeout=5)
+            return
+        except (OSError, LoginError, ConnectionClosed, TimeoutError) as exc:
+            last_error = exc
+            time.sleep(1)
+    raise RuntimeError(f"server at {host}:{port} not ready after {timeout:.0f}s: {last_error!r}")
+
+
+def lua_overrides(values: Union[str, Dict[str, object], None]) -> str:
+    """Turn {"MaxIdleTime": 0, "MOTD": "hi"} into Lua assignments."""
+    if not values:
+        return ""
+    if isinstance(values, str):
+        return values
+
+    def lua(v: object) -> str:
+        if isinstance(v, bool):
+            return "true" if v else "false"
+        if isinstance(v, (int, float)):
+            return repr(v)
+        s = str(v).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+        return f'"{s}"'
+
+    return "\n".join(f"{k} = {lua(v)}" for k, v in values.items())
+
+
+class ServerControl:
+    """Restart the game server container with other config.lua values, and
+    read its logs. Only the otserv container is recreated; the database
+    keeps its state."""
+
+    def __init__(self, project: str, compose_file: str):
+        self.project = project
+        self.compose_file = compose_file
+        self.baseline = os.environ.get("OTSERV_CONFIG_OVERRIDES", "")
+
+    def _compose(self, *args: str, env_overrides: str, capture: bool = False) -> str:
+        env = dict(os.environ, OTSERV_CONFIG_OVERRIDES=env_overrides)
+        result = subprocess.run(
+            ["docker", "compose", "-p", self.project, "-f", self.compose_file, *args],
+            env=env,
+            check=True,
+            text=True,
+            stdout=subprocess.PIPE if capture else None,
+            stderr=subprocess.STDOUT if capture else None,
+        )
+        return result.stdout or ""
+
+    def restart(self, overrides: Union[str, Dict[str, object], None] = None) -> None:
+        """Recreate the server with the baseline overrides plus `overrides`
+        (later assignments win) and wait until it accepts logins."""
+        extra = lua_overrides(overrides)
+        combined = "\n".join(s for s in (self.baseline, extra) if s)
+        self._compose(
+            "up", "-d", "--no-build", "--no-deps", "--force-recreate", "--timeout", "3", "otserv",
+            env_overrides=combined,
+        )
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+
+    @contextlib.contextmanager
+    def config(self, overrides: Union[str, Dict[str, object]]):
+        """`with server_control.config({"MaxIdleTime": 0}): ...` runs the body
+        against a server with those values, then restores the baseline."""
+        self.restart(overrides)
+        try:
+            yield self
+        finally:
+            self.restart()
+
+    def logs(self) -> str:
+        """Output of the current otserv container."""
+        return self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
+
+
+@pytest.fixture(scope="session")
+def server():
+    """(host, port) of a server that accepts logins."""
+    wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+    return HOST, PORT
+
+
+@pytest.fixture(scope="session")
+def server_control(server):
+    project = os.environ.get("JAMERA_TEST_COMPOSE_PROJECT")
+    compose_file = os.environ.get("JAMERA_TEST_COMPOSE_FILE")
+    if not (project and compose_file):
+        pytest.skip("needs JAMERA_TEST_COMPOSE_PROJECT/FILE (run via tests/run-integration-tests.sh)")
+    return ServerControl(project, compose_file)
+
+
+@pytest.fixture
+def connect(server):
+    """Factory: `connect("Test One")` logs a character in and returns a
+    GameConnection. Every connection is logged out and closed after the
+    test."""
+    opened: List[GameConnection] = []
+
+    def _connect(
+        character: str = TEST_CHARACTERS[0],
+        account: int = TEST_ACCOUNT,
+        password: str = TEST_PASSWORD,
+        **kwargs,
+    ) -> GameConnection:
+        conn = GameConnection.login(server[0], server[1], account, password, character, **kwargs)
+        opened.append(conn)
+        return conn
+
+    yield _connect
+    for conn in opened:
+        conn.close()

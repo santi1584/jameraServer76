@@ -1,0 +1,17 @@
+-- Test-only fixtures for the integration stack (docker/docker-compose.test.yml).
+-- Loaded by MariaDB after ot_teste3.sql. Never loaded by the dev stack.
+--
+-- Account 7600 / password "test" owns four ordinary characters (group 1,
+-- access 0), so tests are not exempt from player-only rules such as the idle
+-- kick (`getAccessLevel() < 2`), unlike GOD Bruno on account 1.
+-- posx/posy/posz = 0 makes the server place them at the temple of town 3.
+-- The oncreate_players trigger adds their skill rows.
+
+INSERT INTO `accounts` (`id`, `password`, `email`, `premend`, `blocked`, `deleted`, `warned`, `warnings`) VALUES
+(7600, 'test', 'integration-tests@local', 0, 0, 0, 0, 0);
+
+INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
+(9001, 'Test One',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9002, 'Test Two',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9003, 'Test Three', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);

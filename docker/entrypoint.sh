@@ -52,6 +52,18 @@ sed -i -E \
 
 echo "[entrypoint] config.lua patched. SQL pointing at ${OTSERV_SQL_HOST}:${OTSERV_SQL_PORT}/${OTSERV_SQL_DB} as ${OTSERV_SQL_USER}."
 
+# Optional extra config. OTSERV_CONFIG_OVERRIDES holds Lua assignments
+# (newline- or `;`-separated, e.g. `MaxIdleTime = 0; simpleSaveFrequence = 1`)
+# appended to the end of config.lua. config.lua is a plain Lua script of
+# globals, so a later assignment wins. Unset or empty changes nothing. The
+# integration tests use this to shorten timers.
+if [ -n "${OTSERV_CONFIG_OVERRIDES:-}" ]; then
+  printf '\n-- Appended by entrypoint.sh from OTSERV_CONFIG_OVERRIDES\n%s\n' \
+    "${OTSERV_CONFIG_OVERRIDES}" >> /tmp/otserv/config.lua
+  echo "[entrypoint] config.lua overrides applied:"
+  printf '%s\n' "${OTSERV_CONFIG_OVERRIDES}" | sed 's/^/[entrypoint]   /'
+fi
+
 # otserv reads config.lua from its CWD. Symlink the patched copy back in
 # (read-only fs makes a real overwrite impossible).
 cd /tmp/otserv

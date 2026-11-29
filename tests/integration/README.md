@@ -1,0 +1,86 @@
+# Integration tests
+
+End-to-end tests that boot the real server and MariaDB in Docker and talk to
+the server over TCP with a small Python client for the 7.6 protocol.
+
+```bash
+python3 -m pip install -r tests/integration/requirements.txt
+tests/run-integration-tests.sh            # extra args go to pytest, e.g. -v -k walk
+```
+
+The runner builds the image from `docker/Dockerfile`, starts
+`docker/docker-compose.test.yml` under its own compose project, waits until
+the server accepts logins, runs pytest, prints the server and database logs
+if anything fails, and removes the stack (`JAMERA_TEST_KEEP=1` keeps it).
+The first build takes several minutes, more under emulation on ARM.
+
+Each server needs about 2.6 GiB of memory once the map is loaded. On Docker
+Desktop with the default 4 GiB VM, a second server (the dev stack plus a test
+stack, or two test stacks) gets OOM-killed during startup; the runner then
+reports `oom_killed=true`. Give the VM more memory or stop the other stack.
+
+## Running several stacks at once
+
+The test stack has no fixed container names and no persistent volume (the
+database is on a tmpfs and reloads from `ot_teste3.sql` on every run). Each
+run needs only its own port; the subnet and project name are derived from it:
+
+```bash
+JAMERA_TEST_PORT=17172 tests/run-integration-tests.sh
+```
+
+| Variable | Default |
+| -------- | ------- |
+| `JAMERA_TEST_PORT` | `17171`, bound to `127.0.0.1` only |
+| `JAMERA_TEST_SUBNET_PREFIX` | `172.29.<port % 256>` (a `/24`) |
+| `JAMERA_TEST_PROJECT` | `jamera-it-<port>` |
+| `OTSERV_CONFIG_OVERRIDES` | empty: Lua appended to `config.lua` for the whole run |
+
+Nothing is reachable from the network: the game port is published on
+`127.0.0.1` only and MariaDB is not published.
+
+## Test data
+
+`fixtures/test-characters.sql` is loaded after the dump, in the test stack
+only. Account `7600` / password `test` owns four ordinary characters
+(`Test One` to `Test Four`, access 0) that start at the temple of town 3.
+Use them rather than GOD Bruno: GMs are exempt from some rules, such as the
+idle kick. Account `1` / `1` (GOD Bruno) is also there.
+
+## Writing tests
+
+`tibia76.py` is the client; `conftest.py` provides the fixtures.
+
+```python
+from tibia76 import Direction
+
+def test_example(connect, server_control):
+    conn = connect("Test One")          # logged in; conn.position is known
+    sent = conn.move(Direction.NORTH)   # 0x65-0x68; returns monotonic send time
+    move = conn.wait_for_self_move(5)   # parses our own 0x6D move
+    latency = move.received_at - sent
+    conn.stop_walk()                    # 0x69
+
+    with server_control.config({"MaxIdleTime": 0}):   # restarts otserv
+        conn = connect("Test Two")
+        closed_at = conn.wait_closed(timeout=150)     # server closed the socket
+    print(server_control.logs())
+```
+
+- Every server frame is kept in `conn.frames` with its arrival time
+  (`time.monotonic()`). The server batches several messages into one frame,
+  and the client does not decode map data, so it searches frames for known
+  values instead (`find_self_move`, `Frame.contains_string`).
+- `conn.wait_for(predicate, timeout)` reads until a frame matches;
+  `wait_closed` returns when the server closes the connection. Timeouts raise
+  `TimeoutError`, a closed connection raises `ConnectionClosed`.
+- The client answers the server's pings while it waits (`keepalive=True`).
+  Pings do not reset the idle timer.
+- `server_control.config(...)` recreates only the otserv container with
+  extra `config.lua` values and restores the baseline afterwards. Each
+  restart reloads the map, so use it sparingly.
+
+To run pytest against a stack that is already up (for example one started
+with `JAMERA_TEST_KEEP=1`), set `JAMERA_TEST_PORT` and run `python3 -m pytest`
+from this directory. Tests that use `server_control` also need
+`JAMERA_TEST_COMPOSE_PROJECT` and `JAMERA_TEST_COMPOSE_FILE`.

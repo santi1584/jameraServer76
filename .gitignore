@@ -36,3 +36,8 @@
 
 # Database dumps written by the db-backup service
 /docker/backups/
+
+# Python (integration tests)
+__pycache__/
+.pytest_cache/
+.venv/
