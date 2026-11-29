@@ -15,7 +15,9 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9002, 'Test Two',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9003, 'Test Three', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9101, 'Idle Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+(9101, 'Idle Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9201, 'Walk Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9202, 'Walk Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 -- Save tests (test_save*.py): their own account so test_login's list of
 -- account 7600 characters is unchanged.
