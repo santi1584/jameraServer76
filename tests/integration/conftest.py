@@ -114,6 +114,20 @@ class ServerControl:
         finally:
             self.restart()
 
+    def sql(self, query: str) -> str:
+        """Run one statement against the test database (`docker compose exec`
+        in the same compose project) and return its tab-separated rows
+        without a header."""
+        result = subprocess.run(
+            ["docker", "compose", "-p", self.project, "-f", self.compose_file, "exec", "-T", "mariadb",
+             "mariadb", "-uotserv", "-pdev-otserv-pass-not-for-prod", "ot_teste3", "-N", "-B", "-e", query],
+            env=dict(os.environ, OTSERV_CONFIG_OVERRIDES=self.baseline),
+            check=True,
+            text=True,
+            stdout=subprocess.PIPE,
+        )
+        return result.stdout.strip()
+
     def logs(self) -> str:
         """Output of the current otserv container."""
         return self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
