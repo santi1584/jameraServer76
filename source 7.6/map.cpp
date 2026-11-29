@@ -116,7 +116,13 @@ bool Map::saveMap()
 	if(!saved)
 		return false;
 
-	saved = false;
+	return saveHouseInfo();
+}
+
+bool Map::saveHouseInfo()
+{
+	IOMapSerialize* IOMapSerialize = IOMapSerialize::getInstance();
+	bool saved = false;
 	for(uint32_t tries = 0; tries < 3; tries++){
 		if(IOMapSerialize->saveHouseInfo(this)){
 			saved = true;

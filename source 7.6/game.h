@@ -461,6 +461,7 @@ public:
 	GameState_t getGameState();
 	void setGameState(GameState_t newState);	
 	void callSave();
+	void callMapSave();
 	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence);
 	void cleanGameState(uint32_t warnBefore, bool countFrequence);
 	uint32_t cleanMap();

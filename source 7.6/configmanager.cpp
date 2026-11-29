@@ -173,6 +173,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confBool[SAVE_PLAYERS] = getGlobalBoolean(L, "savePlayers", true);
 	m_confBool[CLEAN_SERVER_ATSAVE] = getGlobalBoolean(L, "cleanServerAtSave", true);
 	m_confInteger[SIMPLE_SAVE_FREQUENCE] = getGlobalNumber(L, "simpleSaveFrequence", 0);
+	m_confInteger[MAP_SAVE_FREQUENCE] = getGlobalNumber(L, "mapSaveFrequence", 0);
     m_confInteger[AUTO_CLEAN_FREQUENCE] = getGlobalNumber(L, "autoCleanFrequence", 0);
     m_confInteger[CLEAN_WARN_BEFORE] = getGlobalNumber(L, "cleanWarnBefore", 0);
     m_confBool[SAVE_WARNING] = getGlobalBoolean(L, "saveWarning", false);
