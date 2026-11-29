@@ -43,6 +43,7 @@ CLIENT_OS = 2  # Windows client
 OP_LOGOUT = 0x14
 OP_PING = 0x1E
 OP_STOP_WALK = 0x69
+OP_TURN_NORTH = 0x6F  # 0x6F-0x72: turn north, east, south, west
 
 # Server -> client game opcodes used here.
 OP_SELF_INFO = 0x0A
@@ -50,6 +51,7 @@ OP_GM_ACTIONS = 0x0B
 OP_LOGIN_ERROR = 0x14
 OP_WAITING_LIST = 0x16
 OP_MAP_DESCRIPTION = 0x64
+OP_CREATURE_TURN = 0x6B
 OP_MOVE_CREATURE = 0x6D
 OP_TEXT_MESSAGE = 0xB4
 OP_CANCEL_WALK = 0xB5
@@ -65,6 +67,15 @@ class Direction(enum.IntEnum):
     def move_opcode(self) -> int:
         """0x65 north, 0x66 east, 0x67 south, 0x68 west."""
         return 0x65 + int(self)
+
+    @property
+    def turn_opcode(self) -> int:
+        """0x6F north, 0x70 east, 0x71 south, 0x72 west."""
+        return OP_TURN_NORTH + int(self)
+
+    @property
+    def opposite(self) -> "Direction":
+        return Direction((int(self) + 2) % 4)
 
     @property
     def delta(self):
@@ -252,6 +263,24 @@ def find_self_move(payload: bytes, from_pos: Position):
                 and abs(to_pos.z - from_pos.z) <= 1
             ):
                 return stackpos, to_pos
+        start = idx + 1
+
+
+def find_creature_turn(payload: bytes, creature_id: int, direction: "Direction") -> Optional[int]:
+    """Find a 0x6B creature-turn message for `creature_id` facing
+    `direction`. Returns its offset in `payload`, or None.
+
+    Layout (Protocol76::sendCreatureTurn): 0x6B, position, u8 stackpos,
+    u16 0x63, u32 creature id, u8 direction.
+    """
+    needle = struct.pack("<HIB", 0x63, creature_id, int(direction))
+    start = 0
+    while True:
+        idx = payload.find(needle, start)
+        if idx < 0:
+            return None
+        if idx >= 7 and payload[idx - 7] == OP_CREATURE_TURN:
+            return idx - 7
         start = idx + 1
 
 
@@ -464,6 +493,10 @@ class GameConnection:
     def move(self, direction: Direction) -> float:
         """Send a single step (0x65-0x68). Returns the monotonic send time."""
         return self.send(bytes([Direction(direction).move_opcode]))
+
+    def turn(self, direction: Direction) -> float:
+        """Send a turn (0x6F-0x72). Returns the monotonic send time."""
+        return self.send(bytes([Direction(direction).turn_opcode]))
 
     def stop_walk(self) -> float:
         """Send stop-autowalk (0x69). Returns the monotonic send time."""
