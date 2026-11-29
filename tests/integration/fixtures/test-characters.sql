@@ -14,7 +14,8 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9001, 'Test One',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9002, 'Test Two',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9003, 'Test Three', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-(9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+(9004, 'Test Four',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+(9101, 'Idle Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 -- Output latency tests (test_output_latency.py), one character per test.
 INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
