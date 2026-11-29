@@ -89,6 +89,20 @@ class Position(NamedTuple):
         return struct.pack("<HHB", self.x, self.y, self.z)
 
 
+# Player::sendCancelMessage texts that come with the cancel-walk (0xB5) when
+# the server refuses a step: the tile is taken by a creature or not walkable.
+STEP_REFUSED_TEXTS = ("There is not enough room.", "Sorry, not possible.")
+
+
+class StepRefused(Exception):
+    """The server refused a step (cancel-walk) instead of moving us."""
+
+    def __init__(self, frame: "Frame", position: "Position"):
+        super().__init__(f"step from {tuple(position)} refused")
+        self.frame = frame
+        self.position = position
+
+
 class ProtocolError(Exception):
     """The server sent something this client cannot make sense of."""
 
@@ -532,6 +546,33 @@ class GameConnection:
             return hit is not None
 
         frame = self.wait_for(pred, timeout, what=f"move from {tuple(origin)}")
+        stackpos, to_pos = found["hit"]
+        self.position = to_pos
+        return MoveEvent(frame, origin, to_pos, stackpos)
+
+    def wait_for_step(self, timeout: float = 5.0) -> MoveEvent:
+        """Like `wait_for_self_move`, but raise `StepRefused` as soon as the
+        server refuses the step instead of waiting out the timeout. Only
+        meaningful while the test is walking: the refusal is recognised by
+        its cancel text and the cancel-walk opcode."""
+        origin = self.position
+        found = {}
+
+        def pred(frame: Frame) -> bool:
+            hit = find_self_move(frame.payload, origin)
+            if hit:
+                found["hit"] = hit
+                return True
+            if bytes([OP_CANCEL_WALK]) in frame.payload and any(
+                frame.contains_string(t) for t in STEP_REFUSED_TEXTS
+            ):
+                found["refused"] = frame
+                return True
+            return False
+
+        frame = self.wait_for(pred, timeout, what=f"move from {tuple(origin)}")
+        if "hit" not in found:
+            raise StepRefused(found["refused"], origin)
         stackpos, to_pos = found["hit"]
         self.position = to_pos
         return MoveEvent(frame, origin, to_pos, stackpos)
