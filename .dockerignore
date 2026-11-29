@@ -1,0 +1,16 @@
+# Keep the Docker build context to what the image needs. Files listed here
+# can change without invalidating the builder stage's `COPY . /src/jamera/`
+# layer, so editing tests or docs does not recompile the server.
+.git
+.github
+.claude
+docs
+tests
+**/README.md
+**/*.log
+**/__pycache__
+**/.venv
+**/.pytest_cache
+docker/docker-compose*.yml
+docker/README.md
+docker/build.sh
