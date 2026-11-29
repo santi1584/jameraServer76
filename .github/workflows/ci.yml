@@ -23,3 +23,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build server image (builder stage compiles the C++ source)
         run: docker build -f docker/Dockerfile -t otserv:ci .
+
+  db-backup:
+    name: database backup and restore
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dump, prune and restore against throwaway MariaDB containers
+        run: tests/test-db-backup.sh

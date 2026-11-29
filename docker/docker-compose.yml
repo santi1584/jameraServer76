@@ -1,4 +1,5 @@
-# Two-service stack: mariadb provides storage; otserv is the game server.
+# Three-service stack: mariadb provides storage; otserv is the game server;
+# db-backup dumps the database to ./backups once a day (see docker/README.md).
 #
 # Security posture:
 #  - otserv runs non-root, with a read-only root filesystem, all Linux
@@ -17,6 +18,12 @@
 #
 # Test it: `nc -zv localhost 7171` — server should accept the connection.
 
+# DB credentials shared by mariadb (which creates the user) and db-backup.
+x-db-credentials: &db-credentials
+  MARIADB_DATABASE: ot_teste3
+  MARIADB_USER: otserv
+  MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
+
 services:
 
   mariadb:
@@ -24,10 +31,8 @@ services:
     container_name: jamera-mariadb
     restart: unless-stopped
     environment:
+      <<: *db-credentials
       MARIADB_ROOT_PASSWORD: dev-root-pass-not-for-prod
-      MARIADB_DATABASE: ot_teste3
-      MARIADB_USER: otserv
-      MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
     volumes:
       - mariadb-data:/var/lib/mysql
       # The (anonymized) SQL dump bootstraps the schema, game world and a
@@ -82,6 +87,36 @@ services:
     networks:
       - otserv-net
     # Hardening — defence in depth around the third-party binary.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  db-backup:
+    image: mariadb:10.6
+    container_name: jamera-db-backup
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    entrypoint: ["sh", "/backup.sh"]
+    # Runs as a host user so files in ./backups are yours; with cap_drop ALL
+    # root could not write into a directory owned by someone else on Linux.
+    # Override with BACKUP_UID / BACKUP_GID if your user is not 1000.
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    environment:
+      <<: *db-credentials
+      BACKUP_HOST: 172.28.0.10
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      # Create it first (mkdir backups) so it is owned by you, not root.
+      - ./backups:/backups
+    networks:
+      - otserv-net
     read_only: true
     tmpfs:
       - /tmp

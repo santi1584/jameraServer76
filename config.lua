@@ -281,8 +281,6 @@
 	saveWarning = false
 	-- save players? WARNING: YOU SHOULD JUST SET NO IF IT'S AN ENFORCED OTSERV
 	savePlayers = true
-	-- Database backup at save? (configurable at file backup.bat)
-	DatabaseBackupAtSave = true
 	
 	--- CLEAN MAP SYSTEM ---	
 	

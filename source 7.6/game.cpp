@@ -295,12 +295,6 @@ void Game::serverSaveNow()
             getMap()->cleanMap();
         }
         
-        if(g_config.getBool(ConfigManager::DATABASE_BACKUP_ATSAVE))
-        {
-            std::cout << "[Server Save] Backuping database..." << std::endl;
-            system("backup.bat");
-        }
-        
         uint32_t warnBefore = g_config.getNumber(ConfigManager::SAVE_WARN_BEFORE);
         Scheduler::getScheduler().addEvent(createSchedulerTask(86400000 - (warnBefore * 60000), boost::bind(&Game::beforeServerSave, this, warnBefore)));
         std::cout << "[Server Save] Server saved successfully!" << std::endl;
