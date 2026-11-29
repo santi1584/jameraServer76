@@ -155,3 +155,27 @@ def connect(server):
     yield _connect
     for conn in opened:
         conn.close()
+
+
+# Numbers a test wants in the CI log even when it passes. pytest hides a
+# passing test's output, so tests add lines through `measurements` and they
+# are printed in their own section at the end of the run.
+_MEASUREMENTS: List[str] = []
+
+
+@pytest.fixture
+def measurements(request):
+    """`measurements("median 3.1 ms")` prints the line, prefixed with the
+    test name, in the "measurements" section of the run summary."""
+
+    def _add(line: str) -> None:
+        _MEASUREMENTS.append(f"{request.node.name}: {line}")
+
+    return _add
+
+
+def pytest_terminal_summary(terminalreporter):
+    if _MEASUREMENTS:
+        terminalreporter.section("measurements")
+        for line in _MEASUREMENTS:
+            terminalreporter.write_line(line)
