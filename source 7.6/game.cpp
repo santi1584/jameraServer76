@@ -179,9 +179,24 @@ void Game::callSave()
         anonymousBroadcastMessage(MSG_STATUS_WARNING, saveBroadcast.str());
     }
     
-    //call saveGameState
+    //call saveGameState. With mapSaveFrequence > 0 the house items are saved
+    //on their own interval (callMapSave) instead of on every simple save.
+    bool saveMap = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE) <= 0;
     Scheduler::getScheduler().addEvent(createSchedulerTask(500, 
-        boost::bind(&Game::saveGameState, this, true, true, true)));
+        boost::bind(&Game::saveGameState, this, saveMap, true, true)));
+}
+
+void Game::callMapSave()
+{
+    uint64_t start = OTSYS_TIME();
+    getMap()->saveMap();
+    std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+
+    uint32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
+    if(mapSaveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask(mapSaveFrequence * 60000,
+            boost::bind(&Game::callMapSave, this)));
+    }
 }
 
 void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
@@ -208,9 +223,13 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
 	//pay houses
     Houses::getInstance().payHouses();
 	
-    //save map
+    //save map (houses and their items). The periodic save skips the items,
+    //which are the expensive part, but still writes the house table so rent
+    //paid above is not lost (and charged again) after a crash.
     if(saveMap)
         getMap()->saveMap();
+    else
+        getMap()->saveHouseInfo();
     
     //save global storage 
     ScriptEnviroment::saveGameState();

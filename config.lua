@@ -277,6 +277,16 @@
 	cleanCorpsesAtSave = true
 	-- Simple save frequence (in minutes)
 	simpleSaveFrequence = 5
+	-- Map save frequence (in minutes). 0 = house items are saved with every
+	-- simple save (and on the daily server save and shutdown), as before.
+	-- > 0 = the simple save writes players, global storage and the house
+	-- table (owners, rent) but NOT house items, which are saved on this
+	-- interval instead, so the frequent save is shorter. TRADE-OFF: after a
+	-- crash, house items can be up to this many minutes older than the
+	-- characters, so an item moved between a house and a character in that
+	-- window can be lost or duplicated. Enable only if the logged
+	-- "Notice: Map save (...) took" time is long enough to be felt.
+	mapSaveFrequence = 0
 	-- Warn players about saving? (good for big servers)
 	saveWarning = false
 	-- save players? WARNING: YOU SHOULD JUST SET NO IF IT'S AN ENFORCED OTSERV
