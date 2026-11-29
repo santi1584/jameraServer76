@@ -9,6 +9,9 @@ Each sample is taken after the previous reply plus the step cooldown, so the
 server never delays the move itself (Game::playerMove reschedules a step
 that arrives before the cooldown is over). What remains is network and
 output-buffer latency. The client sets TCP_NODELAY on its own socket.
+
+The characters belong to their own account (7601), so the account 7600
+character list that test_login checks is unchanged.
 """
 
 import statistics
@@ -17,9 +20,16 @@ import time
 from test_walk import step_somewhere
 from tibia76 import ConnectionClosed, Direction, LoginError, find_creature_turn, find_self_move
 
+LATENCY_ACCOUNT = 7601
+LATENCY_PASSWORD = "test"
+
 SAMPLES = 25
 # A level 1 character's step takes well under a second on any ground.
 STEP_COOLDOWN = 1.0
+# How long to wait for a step confirmation before treating the step as
+# blocked (an NPC or monster wandered onto the tile).
+STEP_TIMEOUT = 3.0
+MAX_BLOCKED_STEPS = 5
 # Loose enough for a shared CI runner, tight enough that the 10-100 ms
 # buffering of #14 cannot pass.
 MEDIAN_LIMIT_MS = 10.0
@@ -50,32 +60,51 @@ def perpendicular(direction):
     return Direction.EAST if direction in (Direction.NORTH, Direction.SOUTH) else Direction.NORTH
 
 
+def login(connect, name):
+    return connect(name, account=LATENCY_ACCOUNT, password=LATENCY_PASSWORD)
+
+
 def walk_back_and_forth(conn, samples, on_step):
     """Find a free step from the spawn, then step back and forth along it
-    `samples` times, calling on_step(direction) for each step."""
+    until on_step(direction) has returned True `samples` times. on_step
+    returns False when the step was not confirmed (blocked); the walk then
+    looks for another free direction."""
     direction, _ = step_somewhere(conn)
     conn.drain(quiet_for=0.3)
-    for i in range(samples):
+    done = blocked = 0
+    while done < samples:
         time.sleep(STEP_COOLDOWN)
-        on_step(direction.opposite if i % 2 == 0 else direction)
+        direction = direction.opposite
+        if on_step(direction):
+            done += 1
+            continue
+        blocked += 1
+        assert blocked <= MAX_BLOCKED_STEPS, "too many blocked steps around %s" % (tuple(conn.position),)
+        time.sleep(STEP_COOLDOWN)
+        conn.drain(quiet_for=0.3)
+        direction, _ = step_somewhere(conn)
 
 
 def test_step_confirmation_latency(connect, measurements):
     """A single step from standstill is confirmed (our own 0x6D) within a
     few milliseconds, not after the next 100 ms creature tick."""
-    conn = connect("Latency Test 1")
+    conn = login(connect, "Latency Test 1")
     samples = []
     frames_before = len(conn.frames)
 
     def step(direction):
         sent = conn.move(direction)
-        move = conn.wait_for_self_move(5.0)
+        try:
+            move = conn.wait_for_self_move(STEP_TIMEOUT)
+        except TimeoutError:
+            return False
         samples.append((move.received_at - sent) * 1000.0)
+        return True
 
     walk_back_and_forth(conn, SAMPLES, step)
 
     measurements("step confirmation latency " + describe(samples))
-    measurements("frames received per step: %.2f" % ((len(conn.frames) - frames_before) / float(SAMPLES + 1)))
+    measurements("frames received per confirmed step: %.2f" % ((len(conn.frames) - frames_before) / float(len(samples))))
     s = summarize(samples)
     assert s["median"] < MEDIAN_LIMIT_MS, describe(samples)
     assert s["p90"] < P90_LIMIT_MS, describe(samples)
@@ -86,16 +115,19 @@ def test_reply_after_back_to_back_packets_latency(connect, measurements):
     dispatcher tasks. The second task's output often finds the first write
     still in flight (Connection::send then re-queues it); it must still go
     out promptly, and after the move."""
-    conn = connect("Latency Test 2")
+    conn = login(connect, "Latency Test 2")
     samples = []
 
     def step_and_turn(direction):
         facing = perpendicular(direction)
+        origin = conn.position
         start = len(conn.frames)
         conn.move(direction)
         sent = conn.turn(facing)
-        origin = conn.position
-        conn.wait_for_self_move(5.0)
+        try:
+            conn.wait_for_self_move(STEP_TIMEOUT)
+        except TimeoutError:
+            return False
 
         def turn_in(frame):
             return find_creature_turn(frame.payload, conn.player_id, facing) is not None
@@ -112,6 +144,7 @@ def test_reply_after_back_to_back_packets_latency(connect, measurements):
             assert find_creature_turn(payload, conn.player_id, facing) > move_offset, \
                 "turn precedes the move inside one frame"
         samples.append((frames[turn_at].received_at - sent) * 1000.0)
+        return True
 
     walk_back_and_forth(conn, SAMPLES, step_and_turn)
 
@@ -121,26 +154,12 @@ def test_reply_after_back_to_back_packets_latency(connect, measurements):
     assert s["p90"] < P90_LIMIT_MS, describe(samples)
 
 
-def test_session_output_complete_and_in_order(connect):
-    """Login, a few steps and logout: every step is confirmed exactly once,
-    in order, the server closes the connection on logout, and a new login
-    finds the character where the last confirmed step left it."""
-    conn = connect("Latency Test 3")
-    start = conn.position
-    expected = []
-
-    def step(direction):
-        before = conn.position
-        conn.move(direction)
-        conn.wait_for_self_move(5.0)
-        expected.append((before, before.moved(direction)))
-
-    walk_back_and_forth(conn, 6, step)
-
-    # Re-read every 0x6D for our creature from all frames, in arrival order.
+def self_moves_in_stream(frames, start):
+    """Every 0x6D for our creature, read from all frames in arrival order
+    by following the chain of positions from `start`."""
     seen = []
     cur = start
-    for frame in conn.frames:
+    for frame in frames:
         offset = 0
         while True:
             hit = find_self_move(frame.payload[offset:], cur)
@@ -149,11 +168,41 @@ def test_session_output_complete_and_in_order(connect):
             offset = frame.payload.index(bytes([0x6D]) + cur.pack(), offset) + 1
             seen.append((cur, hit[1]))
             cur = hit[1]
-    # step_somewhere's first step is not in `expected`; it starts the chain.
-    assert len(seen) == len(expected) + 1, seen
-    assert seen[1:] == expected
+    return seen
+
+
+def test_session_output_complete_and_in_order(connect):
+    """Login, a few steps and logout: every step is confirmed exactly once
+    and in order, the server closes the connection on logout, and a new
+    login finds the character where the last confirmed step left it."""
+    conn = login(connect, "Latency Test 3")
+    start = conn.position
+    confirmed = []
+    original = conn.wait_for_self_move
+
+    def recording_wait(timeout=5.0):
+        move = original(timeout)
+        confirmed.append((move.from_pos, move.to_pos))
+        return move
+
+    conn.wait_for_self_move = recording_wait
+
+    def step(direction):
+        before = conn.position
+        conn.move(direction)
+        try:
+            conn.wait_for_self_move(STEP_TIMEOUT)
+        except TimeoutError:
+            return False
+        assert conn.position == before.moved(direction)
+        return True
+
+    walk_back_and_forth(conn, 6, step)
+
+    # No duplicated, missing or reordered 0x6D in the whole stream.
+    assert self_moves_in_stream(conn.frames, start) == confirmed
+    assert len(confirmed) >= 7
     final = conn.position
-    assert cur == final
 
     conn.logout()
     conn.keepalive = False
@@ -163,7 +212,7 @@ def test_session_output_complete_and_in_order(connect):
     deadline = time.monotonic() + 30.0
     while True:
         try:
-            again = connect("Latency Test 3")
+            again = login(connect, "Latency Test 3")
             break
         except (LoginError, ConnectionClosed, OSError):
             if time.monotonic() > deadline:
