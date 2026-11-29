@@ -179,9 +179,11 @@ void Game::callSave()
         anonymousBroadcastMessage(MSG_STATUS_WARNING, saveBroadcast.str());
     }
     
-    //call saveGameState
+    //call saveGameState. With mapSaveFrequence > 0 the house items are saved
+    //on their own interval (callMapSave) instead of on every simple save.
+    bool saveMap = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE) <= 0;
     Scheduler::getScheduler().addEvent(createSchedulerTask(500, 
-        boost::bind(&Game::saveGameState, this, false, true, true)));
+        boost::bind(&Game::saveGameState, this, saveMap, true, true)));
 }
 
 void Game::callMapSave()

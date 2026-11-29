@@ -52,6 +52,8 @@ def test_periodic_save_duration(connect, server_control, capsys):
     maps = MAP_RE.findall(logs)
     report(capsys, f"[Server Save] ms per save: {ms}")
     report(capsys, f"map saves in the log: {[(t, float(s) * 1000) for t, s in maps]} (type, ms)")
+    # default mapSaveFrequence = 0: the periodic save still writes the map
+    assert maps, "with mapSaveFrequence = 0 the periodic save must write the map"
     report(
         capsys,
         f"step reply latency over {len(latencies)} steps: median {statistics.median(latencies) * 1000:.0f} ms, "

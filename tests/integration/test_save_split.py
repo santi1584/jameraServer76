@@ -1,6 +1,8 @@
 """Issue #16: the periodic save writes players, global storage and the house
-table, but not the items inside houses; those are saved on their own interval
-(`mapSaveFrequence`), on the daily server save and on shutdown."""
+table, but not the items inside houses, when `mapSaveFrequence` > 0; those are
+then saved on their own interval, on the daily server save and on shutdown.
+With the default `mapSaveFrequence = 0` the periodic save writes the map as
+before (checked in test_save_timing)."""
 
 import time
 
@@ -22,7 +24,7 @@ def wait_for_log(server_control, text, timeout=180):
 
 
 def test_periodic_save_persists_player_but_not_map(connect, server_control):
-    with server_control.config({"simpleSaveFrequence": 1, "mapSaveFrequence": 0}):
+    with server_control.config({"simpleSaveFrequence": 1, "mapSaveFrequence": 60}):
         conn = connect("Save Test 2", account=7601)
         step_somewhere(conn)
         pos = conn.position
