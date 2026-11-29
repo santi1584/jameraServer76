@@ -1,0 +1,584 @@
+"""Minimal Tibia 7.6 client for the integration tests (stdlib only).
+
+Wire format, as implemented by this server (source 7.6/connection.cpp,
+protocol.cpp, outputmessage.h, protocollogin.cpp, protocol76.cpp):
+
+* Every packet in both directions is a frame: a little-endian u16 body
+  length followed by the body. There is no checksum and no encryption
+  (no RSA, no XTEA) in 7.6.
+* Login server and game server share one port (7171 in the container). The
+  first byte of the first frame on a connection picks the protocol: 0x01
+  login, 0x0A game, 0xFF status.
+* Login request (0x01): u16 client OS, u16 version (761), 12 bytes of
+  dat/spr/pic signatures (ignored), u32 account, string password. The reply
+  is 0x14 MOTD string, 0x64 character list, u16 premium days, or 0x0A error
+  string. The server closes the connection after replying.
+* Game request (0x0A): u16 client OS, u16 version (761), u8 GM flag, u32
+  account, string character name, string password. A wrong password closes
+  the connection without a reply; other refusals send 0x14 (or 0x16 for the
+  waiting list) with a message.
+* Strings are a u16 length followed by Latin-1 bytes. Positions are u16 x,
+  u16 y, u8 z.
+
+The server batches output: one server frame can hold several messages
+(opcodes) back to back. Decoding them all needs the item and creature
+tables, so this client does not try. It reads frames, timestamps them, and
+offers targeted searches for the messages the tests care about (the player's
+own move, a text message), anchored on values the test already knows.
+"""
+
+from __future__ import annotations
+
+import enum
+import socket
+import struct
+import time
+from dataclasses import dataclass, field
+from typing import Callable, List, NamedTuple, Optional
+
+CLIENT_VERSION = 761
+CLIENT_OS = 2  # Windows client
+
+# Client -> server game opcodes (Protocol76::parsePacket).
+OP_LOGOUT = 0x14
+OP_PING = 0x1E
+OP_STOP_WALK = 0x69
+
+# Server -> client game opcodes used here.
+OP_SELF_INFO = 0x0A
+OP_GM_ACTIONS = 0x0B
+OP_LOGIN_ERROR = 0x14
+OP_WAITING_LIST = 0x16
+OP_MAP_DESCRIPTION = 0x64
+OP_MOVE_CREATURE = 0x6D
+OP_TEXT_MESSAGE = 0xB4
+OP_CANCEL_WALK = 0xB5
+
+
+class Direction(enum.IntEnum):
+    NORTH = 0
+    EAST = 1
+    SOUTH = 2
+    WEST = 3
+
+    @property
+    def move_opcode(self) -> int:
+        """0x65 north, 0x66 east, 0x67 south, 0x68 west."""
+        return 0x65 + int(self)
+
+    @property
+    def delta(self):
+        return {
+            Direction.NORTH: (0, -1),
+            Direction.EAST: (1, 0),
+            Direction.SOUTH: (0, 1),
+            Direction.WEST: (-1, 0),
+        }[self]
+
+
+class Position(NamedTuple):
+    x: int
+    y: int
+    z: int
+
+    def moved(self, direction: Direction) -> "Position":
+        dx, dy = direction.delta
+        return Position(self.x + dx, self.y + dy, self.z)
+
+    def pack(self) -> bytes:
+        return struct.pack("<HHB", self.x, self.y, self.z)
+
+
+class ProtocolError(Exception):
+    """The server sent something this client cannot make sense of."""
+
+
+class LoginError(Exception):
+    """The server refused a login. `message` is the server's text, if any."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
+
+
+class ConnectionClosed(Exception):
+    """The server closed the connection. `closed_at` is a monotonic time."""
+
+    def __init__(self, closed_at: float, reason: str = "connection closed by server"):
+        super().__init__(reason)
+        self.closed_at = closed_at
+
+
+@dataclass(frozen=True)
+class Frame:
+    """One server frame (body without the length header)."""
+
+    payload: bytes
+    received_at: float  # time.monotonic() when the whole frame had arrived
+
+    @property
+    def opcode(self) -> Optional[int]:
+        """First opcode in the frame. Later messages may follow it."""
+        return self.payload[0] if self.payload else None
+
+    def contains_string(self, text: str) -> bool:
+        """True if `text` appears as a protocol string (u16 length + bytes)."""
+        raw = text.encode("latin-1")
+        return struct.pack("<H", len(raw)) + raw in self.payload
+
+
+@dataclass(frozen=True)
+class Character:
+    name: str
+    world: str
+    ip: str
+    port: int
+
+
+@dataclass(frozen=True)
+class CharacterList:
+    motd: Optional[str]
+    characters: List[Character]
+    premium_days: int
+
+    @property
+    def names(self) -> List[str]:
+        return [c.name for c in self.characters]
+
+
+@dataclass(frozen=True)
+class MoveEvent:
+    """The server reported that our own creature moved (0x6D)."""
+
+    frame: Frame
+    from_pos: Position
+    to_pos: Position
+    stackpos: int
+
+    @property
+    def received_at(self) -> float:
+        return self.frame.received_at
+
+
+# --------------------------------------------------------------------------
+# Encoding / decoding helpers
+# --------------------------------------------------------------------------
+
+
+def encode_string(value: str) -> bytes:
+    raw = value.encode("latin-1")
+    return struct.pack("<H", len(raw)) + raw
+
+
+def frame_bytes(payload: bytes) -> bytes:
+    return struct.pack("<H", len(payload)) + payload
+
+
+class Reader:
+    """Little-endian cursor over a frame body."""
+
+    def __init__(self, data: bytes, pos: int = 0):
+        self.data = data
+        self.pos = pos
+
+    def remaining(self) -> int:
+        return len(self.data) - self.pos
+
+    def _take(self, n: int) -> bytes:
+        if self.remaining() < n:
+            raise ProtocolError(
+                f"truncated frame: wanted {n} bytes at offset {self.pos}, "
+                f"have {self.remaining()}"
+            )
+        chunk = self.data[self.pos : self.pos + n]
+        self.pos += n
+        return chunk
+
+    def u8(self) -> int:
+        return self._take(1)[0]
+
+    def u16(self) -> int:
+        return struct.unpack("<H", self._take(2))[0]
+
+    def u32(self) -> int:
+        return struct.unpack("<I", self._take(4))[0]
+
+    def string(self) -> str:
+        return self._take(self.u16()).decode("latin-1")
+
+    def position(self) -> Position:
+        return Position(*struct.unpack("<HHB", self._take(5)))
+
+    def skip(self, n: int) -> None:
+        self._take(n)
+
+
+def find_self_move(payload: bytes, from_pos: Position):
+    """Find a 0x6D move-creature message whose origin is `from_pos`.
+
+    Layout: 0x6D, old position, u8 old stackpos, new position. Anchoring on
+    the known origin makes a false match in unrelated bytes (map data,
+    other messages) very unlikely; the destination must also be adjacent.
+    Returns (stackpos, to_pos) or None.
+    """
+    needle = bytes([OP_MOVE_CREATURE]) + from_pos.pack()
+    start = 0
+    while True:
+        idx = payload.find(needle, start)
+        if idx < 0:
+            return None
+        end = idx + len(needle) + 1 + 5
+        if end <= len(payload):
+            stackpos = payload[idx + len(needle)]
+            to_pos = Position(*struct.unpack("<HHB", payload[idx + len(needle) + 1 : end]))
+            if (
+                to_pos != from_pos
+                and abs(to_pos.x - from_pos.x) <= 1
+                and abs(to_pos.y - from_pos.y) <= 1
+                and abs(to_pos.z - from_pos.z) <= 1
+            ):
+                return stackpos, to_pos
+        start = idx + 1
+
+
+def parse_character_list(payload: bytes) -> CharacterList:
+    r = Reader(payload)
+    motd = None
+    while r.remaining():
+        op = r.u8()
+        if op == 0x0A:
+            raise LoginError(r.string())
+        if op == 0x14:
+            motd = r.string()
+        elif op == 0x64:
+            count = r.u8()
+            chars = []
+            for _ in range(count):
+                name = r.string()
+                world = r.string()
+                ip = socket.inet_ntoa(struct.pack("<I", r.u32()))
+                port = r.u16()
+                chars.append(Character(name, world, ip, port))
+            premium = r.u16()
+            return CharacterList(motd, chars, premium)
+        else:
+            raise ProtocolError(f"unexpected login opcode 0x{op:02X}")
+    raise ProtocolError("login reply had no character list")
+
+
+# --------------------------------------------------------------------------
+# Connection
+# --------------------------------------------------------------------------
+
+
+class FramedSocket:
+    """A TCP connection that sends and receives length-prefixed frames.
+
+    Received bytes are buffered across timeouts, so a timeout never loses
+    part of a frame.
+    """
+
+    def __init__(self, host: str, port: int, connect_timeout: float = 10.0):
+        self.sock = socket.create_connection((host, port), timeout=connect_timeout)
+        # Send our small packets immediately; the tests time server replies.
+        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self._buf = bytearray()
+        self.closed_at: Optional[float] = None
+
+    def send(self, payload: bytes) -> float:
+        """Send one frame. Returns time.monotonic() just before sending."""
+        if self.closed_at is not None:
+            raise ConnectionClosed(self.closed_at)
+        sent_at = time.monotonic()
+        try:
+            self.sock.sendall(frame_bytes(payload))
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            self.closed_at = self.closed_at or time.monotonic()
+            raise ConnectionClosed(self.closed_at)
+        return sent_at
+
+    def _pop_frame(self, now: float) -> Optional[Frame]:
+        if len(self._buf) < 2:
+            return None
+        size = struct.unpack_from("<H", self._buf)[0]
+        if len(self._buf) < 2 + size:
+            return None
+        payload = bytes(self._buf[2 : 2 + size])
+        del self._buf[: 2 + size]
+        return Frame(payload, now)
+
+    def recv_frame(self, timeout: float) -> Frame:
+        """Return the next frame, or raise TimeoutError / ConnectionClosed."""
+        frame = self._pop_frame(time.monotonic())
+        if frame:
+            return frame
+        if self.closed_at is not None:
+            raise ConnectionClosed(self.closed_at)
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("no complete frame within %.2fs" % timeout)
+            self.sock.settimeout(remaining)
+            try:
+                chunk = self.sock.recv(65536)
+            except socket.timeout:
+                raise TimeoutError("no complete frame within %.2fs" % timeout)
+            except (ConnectionResetError, ConnectionAbortedError):
+                chunk = b""
+            now = time.monotonic()
+            if not chunk:
+                self.closed_at = now
+                raise ConnectionClosed(now)
+            self._buf += chunk
+            frame = self._pop_frame(now)
+            if frame:
+                return frame
+
+    def close(self) -> None:
+        try:
+            self.sock.close()
+        except OSError:
+            pass
+
+
+def fetch_character_list(
+    host: str, port: int, account: int, password: str, timeout: float = 10.0
+) -> CharacterList:
+    """Log in to the login server and return the character list."""
+    conn = FramedSocket(host, port, connect_timeout=timeout)
+    try:
+        payload = (
+            struct.pack("<BHH", 0x01, CLIENT_OS, CLIENT_VERSION)
+            + b"\x00" * 12
+            + struct.pack("<I", account)
+            + encode_string(password)
+        )
+        conn.send(payload)
+        try:
+            frame = conn.recv_frame(timeout)
+        except ConnectionClosed:
+            raise LoginError("server closed the connection without a reply")
+        return parse_character_list(frame.payload)
+    finally:
+        conn.close()
+
+
+@dataclass
+class GameConnection:
+    """A logged-in game session.
+
+    Use `GameConnection.login(...)`. Every received frame is kept in
+    `frames` with its arrival time, so tests can inspect timing afterwards.
+    With `keepalive` on, the client answers the server's 5-second pings
+    while it waits (otherwise the server logs the player out after ~2 min
+    of unanswered pings). Pings do not reset the server's idle timer.
+    """
+
+    sock: FramedSocket
+    character: str
+    player_id: int
+    position: Position
+    login_frame: Frame
+    frames: List[Frame] = field(default_factory=list)
+    keepalive: bool = True
+    keepalive_interval: float = 4.0
+    _last_ping: float = 0.0
+
+    # -- connecting -------------------------------------------------------
+
+    @classmethod
+    def login(
+        cls,
+        host: str,
+        port: int,
+        account: int,
+        password: str,
+        character: str,
+        timeout: float = 15.0,
+        keepalive: bool = True,
+    ) -> "GameConnection":
+        sock = FramedSocket(host, port, connect_timeout=timeout)
+        try:
+            payload = (
+                struct.pack("<BHHBI", 0x0A, CLIENT_OS, CLIENT_VERSION, 0, account)
+                + encode_string(character)
+                + encode_string(password)
+            )
+            sock.send(payload)
+            try:
+                frame = sock.recv_frame(timeout)
+            except ConnectionClosed:
+                raise LoginError("server closed the connection (wrong account, password or character?)")
+            player_id, position = cls._parse_login_frame(frame)
+        except BaseException:
+            sock.close()
+            raise
+        conn = cls(sock, character, player_id, position, frame, frames=[frame], keepalive=keepalive)
+        conn._last_ping = time.monotonic()
+        return conn
+
+    @staticmethod
+    def _parse_login_frame(frame: Frame):
+        r = Reader(frame.payload)
+        op = r.u8()
+        if op == OP_LOGIN_ERROR:
+            raise LoginError(r.string())
+        if op == OP_WAITING_LIST:
+            raise LoginError("waiting list: " + r.string())
+        if op != OP_SELF_INFO:
+            raise ProtocolError(f"expected self info (0x0A) first, got 0x{op:02X}")
+        # Protocol76::sendAddCreature: 0x0A, u32 id, u16 beat (0x32 0x00),
+        # u8 can-report-bugs, [0x0B + 32 bytes for GMs], 0x64 + position.
+        player_id = r.u32()
+        r.skip(2)
+        r.u8()
+        op = r.u8()
+        if op == OP_GM_ACTIONS:
+            r.skip(32)
+            op = r.u8()
+        if op != OP_MAP_DESCRIPTION:
+            raise ProtocolError(f"expected map description (0x64), got 0x{op:02X}")
+        return player_id, r.position()
+
+    # -- sending ----------------------------------------------------------
+
+    def send(self, payload: bytes) -> float:
+        """Send a raw game packet. Returns the monotonic send time."""
+        return self.sock.send(payload)
+
+    def move(self, direction: Direction) -> float:
+        """Send a single step (0x65-0x68). Returns the monotonic send time."""
+        return self.send(bytes([Direction(direction).move_opcode]))
+
+    def stop_walk(self) -> float:
+        """Send stop-autowalk (0x69). Returns the monotonic send time."""
+        return self.send(bytes([OP_STOP_WALK]))
+
+    def ping(self) -> float:
+        """Answer the server's ping (0x1E)."""
+        self._last_ping = time.monotonic()
+        return self.send(bytes([OP_PING]))
+
+    def logout(self) -> float:
+        return self.send(bytes([OP_LOGOUT]))
+
+    # -- receiving --------------------------------------------------------
+
+    @property
+    def closed(self) -> bool:
+        return self.sock.closed_at is not None
+
+    @property
+    def closed_at(self) -> Optional[float]:
+        return self.sock.closed_at
+
+    def recv_frame(self, timeout: float) -> Frame:
+        """Next frame, answering pings meanwhile. Raises TimeoutError or
+        ConnectionClosed."""
+        deadline = time.monotonic() + timeout
+        while True:
+            now = time.monotonic()
+            if self.keepalive and now - self._last_ping >= self.keepalive_interval:
+                try:
+                    self.ping()
+                except ConnectionClosed:
+                    pass  # surfaced by the read below
+            remaining = deadline - now
+            if remaining <= 0:
+                raise TimeoutError("no frame within %.2fs" % timeout)
+            slice_ = remaining
+            if self.keepalive:
+                slice_ = min(slice_, max(0.05, self._last_ping + self.keepalive_interval - now))
+            try:
+                frame = self.sock.recv_frame(slice_)
+            except TimeoutError:
+                continue
+            self.frames.append(frame)
+            return frame
+
+    def wait_for(
+        self,
+        predicate: Callable[[Frame], bool],
+        timeout: float,
+        what: str = "matching frame",
+    ) -> Frame:
+        """Read frames until `predicate(frame)` is true. Raises TimeoutError
+        (with `what` in the message) or ConnectionClosed."""
+        deadline = time.monotonic() + timeout
+        seen = 0
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"no {what} within {timeout:.1f}s ({seen} other frames received)")
+            try:
+                frame = self.recv_frame(remaining)
+            except TimeoutError:
+                continue
+            if predicate(frame):
+                return frame
+            seen += 1
+
+    def wait_for_self_move(self, timeout: float = 5.0) -> MoveEvent:
+        """Wait until the server reports our creature moving away from
+        `self.position`; updates `self.position`."""
+        origin = self.position
+        found = {}
+
+        def pred(frame: Frame) -> bool:
+            hit = find_self_move(frame.payload, origin)
+            if hit:
+                found["hit"] = hit
+            return hit is not None
+
+        frame = self.wait_for(pred, timeout, what=f"move from {tuple(origin)}")
+        stackpos, to_pos = found["hit"]
+        self.position = to_pos
+        return MoveEvent(frame, origin, to_pos, stackpos)
+
+    def drain(self, quiet_for: float = 0.3, timeout: float = 5.0) -> List[Frame]:
+        """Read until no frame arrives for `quiet_for` seconds (or `timeout`
+        passes). Returns the frames read."""
+        out = []
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                out.append(self.recv_frame(min(quiet_for, deadline - time.monotonic())))
+            except TimeoutError:
+                break
+        return out
+
+    def wait_closed(self, timeout: float) -> float:
+        """Wait for the server to close the connection, recording frames on
+        the way. Returns the monotonic close time; raises TimeoutError if it
+        is still open after `timeout`."""
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"server kept the connection open for {timeout:.1f}s")
+            try:
+                self.recv_frame(remaining)
+            except TimeoutError:
+                continue
+            except ConnectionClosed as exc:
+                return exc.closed_at
+
+    # -- teardown ---------------------------------------------------------
+
+    def close(self, logout: bool = True) -> None:
+        """Log out (best effort) and close the socket."""
+        if logout and not self.closed:
+            try:
+                self.logout()
+                self.keepalive = False
+                self.wait_closed(2.0)
+            except (ConnectionClosed, TimeoutError, OSError):
+                pass
+        self.sock.close()
+
+    def __enter__(self) -> "GameConnection":
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()

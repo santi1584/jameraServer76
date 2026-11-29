@@ -1,0 +1,77 @@
+# Throwaway stack for the integration tests (tests/run-integration-tests.sh).
+#
+# Differences from docker-compose.yml, so several copies can run on one
+# machine next to the dev stack:
+#  - no container_name: compose names containers after the project (`-p`),
+#  - no named volume: the database lives on a tmpfs and is rebuilt from the
+#    SQL dump (plus the test fixtures) on every `up`,
+#  - host port and subnet come from env vars (see the runner for defaults),
+#  - OTSERV_CONFIG_OVERRIDES is passed through to entrypoint.sh, which
+#    appends it to config.lua (e.g. `MaxIdleTime = 0`).
+#
+# Run it through the runner, or by hand:
+#   JAMERA_TEST_PORT=17171 JAMERA_TEST_SUBNET_PREFIX=172.29.171 \
+#     docker compose -p jamera-it -f docker/docker-compose.test.yml up -d --build
+
+services:
+
+  mariadb:
+    image: mariadb:10.6
+    restart: "no"
+    environment:
+      MARIADB_ROOT_PASSWORD: dev-root-pass-not-for-prod
+      MARIADB_DATABASE: ot_teste3
+      MARIADB_USER: otserv
+      MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ../ot_teste3.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../tests/integration/fixtures/test-characters.sql:/docker-entrypoint-initdb.d/02-test-characters.sql:ro
+    networks:
+      otserv-test-net:
+        # Static address for the same reason as in docker-compose.yml
+        # (service-name DNS is unreliable under qemu on arm64).
+        ipv4_address: ${JAMERA_TEST_SUBNET_PREFIX:?set JAMERA_TEST_SUBNET_PREFIX, e.g. 172.29.171}.10
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      timeout: 3s
+      retries: 90
+
+  otserv:
+    platform: linux/amd64
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: "no"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      OTSERV_SQL_HOST: ${JAMERA_TEST_SUBNET_PREFIX}.10
+      OTSERV_SQL_PORT: "3306"
+      OTSERV_SQL_USER: otserv
+      OTSERV_SQL_PASS: dev-otserv-pass-not-for-prod
+      OTSERV_SQL_DB: ot_teste3
+      OTSERV_CONFIG_OVERRIDES: ${OTSERV_CONFIG_OVERRIDES:-}
+    ports:
+      - "127.0.0.1:${JAMERA_TEST_PORT:?set JAMERA_TEST_PORT, e.g. 17171}:7171"
+    networks:
+      - otserv-test-net
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  otserv-test-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${JAMERA_TEST_SUBNET_PREFIX}.0/24

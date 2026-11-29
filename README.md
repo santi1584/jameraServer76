@@ -55,7 +55,10 @@ See [`overrides/README.md`](overrides/README.md) for the workflow and
 - `overrides/`: local customizations layered over `source 7.6/` and `data/`
 - `docker/`: Dockerfile, compose stack and docs
 - `docs/`: protocol notes
-- `tests/`: Lua tests (`tests/run-lua-tests.sh`)
+- `tests/`: Lua tests (`tests/run-lua-tests.sh`) and end-to-end tests that
+  boot the server in Docker and drive it over TCP
+  (`tests/run-integration-tests.sh`, see
+  [`tests/integration/README.md`](tests/integration/README.md))
 
 ## License
 
