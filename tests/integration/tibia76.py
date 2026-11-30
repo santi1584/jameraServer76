@@ -342,6 +342,12 @@ def interaction_updates(frame, known_names):
             yield "creature_square", (reader.u32(), reader.u8())
         elif opcode == 0x8C:
             yield "creature_health", (reader.u32(), reader.u8())
+        elif opcode == 0x8F:
+            yield "creature_speed", (reader.u32(), reader.u16())
+        elif opcode == 0x90:
+            yield "creature_skull", (reader.u32(), reader.u8())
+        elif opcode == 0x91:
+            yield "creature_shield", (reader.u32(), reader.u8())
         elif opcode == 0xA3:
             yield "target_cleared", None
         elif opcode == 0xA0:
