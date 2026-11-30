@@ -338,6 +338,8 @@ def interaction_updates(frame, known_names):
             yield "animated_text", (reader.position(), reader.u8(), reader.string())
         elif opcode == 0x85:
             yield "distance_effect", (reader.position(), reader.position(), reader.u8())
+        elif opcode == 0x86:
+            yield "creature_square", (reader.u32(), reader.u8())
         elif opcode == 0x8C:
             yield "creature_health", (reader.u32(), reader.u8())
         elif opcode == 0xA3:
@@ -723,9 +725,9 @@ class GameConnection:
     def attack(self, creature_id: int):
         return self.send(b"\xa1" + struct.pack("<I", creature_id))
 
-    def move_item(self, source: Position, item: WireItem, stack: int, destination: Position):
-        return self.send(b"\x78" + source.pack() + struct.pack("<HB", item.sprite_id, stack)
-                         + destination.pack() + bytes([item.subtype or 1]))
+    def move_item(self, source: Position, sprite_id: int, stack: int, destination: Position, count=1):
+        return self.send(b"\x78" + source.pack() + struct.pack("<HB", sprite_id, stack)
+                         + destination.pack() + bytes([count]))
 
     def close_container(self, window: int):
         return self.send(bytes((0x87, window)))

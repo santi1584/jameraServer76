@@ -32,7 +32,8 @@ def test_attack_loot_and_reload(connect, server_control):
     contents = player.wait_update("container_open", lambda container: container.window == 3)
     slot, coins = next((i, item) for i, item in enumerate(contents.items) if item.sprite_id == 3031)
     assert 1 <= coins.subtype <= 6
-    player.move_item(Position(0xFFFF, 0x40 | contents.window, slot), coins, slot, Position(0xFFFF, 6, 0))
+    player.move_item(Position(0xFFFF, 0x40 | contents.window, slot), coins.sprite_id,
+                     slot, Position(0xFFFF, 6, 0), count=coins.subtype)
     assert player.wait_update("inventory", lambda event: event[0] == 6) == (6, coins)
     assert player.wait_update("container_remove") == (contents.window, slot)
     player.wait_update("icons", lambda icons: not icons & 128, timeout=70)
