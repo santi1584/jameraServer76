@@ -77,8 +77,8 @@ RUN ./autogen.sh
 #                    `MySQLResult*` allocations the source actually makes.
 ARG SANITIZE=0
 RUN case "$SANITIZE" in \
-      0) optimization="-O2"; instrumentation="" ;; \
-      1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all" ;; \
+      0) optimization="-O2"; instrumentation=""; compile_extra=""; link_extra="" ;; \
+      1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all"; compile_extra="-fno-pie"; link_extra="-no-pie" ;; \
       *) echo "SANITIZE must be 0 or 1" >&2; exit 2 ;; \
     esac \
  && cxxflags="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations" \
@@ -87,7 +87,8 @@ RUN case "$SANITIZE" in \
     LDFLAGS="-pthread" \
     --prefix=/opt/otserv \
     --enable-mysql \
-  && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation" LDFLAGS="-pthread $instrumentation"
+  && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
+  && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
 # ============================================================================
 # Stage 2 — runtime
