@@ -74,9 +74,15 @@ RUN ./autogen.sh
 #              boost doesn't drag in libpthread on its own.
 #   --enable-mysql — configure.ac defaults to SQLite, which mismatches the
 #                    `MySQLResult*` allocations the source actually makes.
-RUN ./configure \
-    CXXFLAGS="-O2 -std=c++14 -fpermissive -Wno-deprecated-declarations" \
-    LDFLAGS="-pthread" \
+ARG SANITIZE=0
+RUN case "$SANITIZE" in \
+      0) optimization="-O2"; instrumentation="" ;; \
+      1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all" ;; \
+      *) echo "SANITIZE must be 0 or 1" >&2; exit 2 ;; \
+    esac \
+ && ./configure \
+    CXXFLAGS="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations $instrumentation" \
+    LDFLAGS="-pthread $instrumentation" \
     --prefix=/opt/otserv \
     --enable-mysql \
   && make -j"$(nproc)"
@@ -94,7 +100,9 @@ FROM ubuntu:18.04 AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+ARG SANITIZE=0
+RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan4 libubsan0; fi \
+  && apt-get update && apt-get install -y --no-install-recommends "$@" \
     libboost-system1.65.1 \
     libboost-thread1.65.1 \
     libboost-regex1.65.1 \
