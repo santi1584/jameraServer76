@@ -1,5 +1,5 @@
-# Three-service stack: mariadb provides storage; otserv is the game server;
-# db-backup dumps the database to ./backups once a day (see docker/README.md).
+# MariaDB provides storage. db-migrate gates otserv and the daily backup
+# service on a successful schema check (see docker/README.md).
 #
 # Security posture:
 #  - otserv runs non-root, with a read-only root filesystem, all Linux
@@ -54,6 +54,22 @@ services:
       timeout: 3s
       retries: 20
 
+  db-migrate:
+    extends:
+      file: compose.migrations.yml
+      service: db-migrate
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    networks:
+      - otserv-net
+    environment:
+      <<: *db-credentials
+      BACKUP_HOST: 172.28.0.10
+    volumes:
+      - ./backups:/backups
+
   otserv:
     # The 2017 autoconf build mis-links on native aarch64 (adrp relocation
     # truncation in items.o regardless of gcc 7/8, -fPIC or -O level), so on
@@ -70,8 +86,8 @@ services:
     container_name: jamera-otserv
     restart: unless-stopped
     depends_on:
-      mariadb:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     environment:
       OTSERV_SQL_HOST: 172.28.0.10
       OTSERV_SQL_PORT: "3306"
@@ -98,8 +114,8 @@ services:
     container_name: jamera-db-backup
     restart: unless-stopped
     depends_on:
-      mariadb:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     entrypoint: ["sh", "/backup.sh"]
     # Runs as a host user so files in ./backups are yours; with cap_drop ALL
     # root could not write into a directory owned by someone else on Linux.
