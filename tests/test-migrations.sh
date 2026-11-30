@@ -39,6 +39,19 @@ for ((i=0; i<90; i++)); do
 done
 players=$(sql ot_teste3 -e 'SELECT COUNT(*) FROM players')
 [[ "$players" == 273 ]]
+saved_state() {
+    # Compare existing values, including binary item attributes, without
+    # depending on column order or printing any account/player records.
+    sql "$1" -e '
+        SELECT id, account_id, HEX(name), posx, posy, posz, level, health
+          FROM players ORDER BY id;
+        SELECT player_id, sid, pid, itemtype, count, HEX(attributes)
+          FROM player_items ORDER BY player_id, sid;
+        SELECT id, owner, paid, warnings, lastwarning FROM houses ORDER BY id;
+        SELECT house_id, HEX(data) FROM map_store ORDER BY house_id, HEX(data);
+    ' | sha256sum
+}
+original=$(saved_state ot_teste3)
 run_migrations() {
     docker run --rm --network "$name" --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --cap-drop ALL \
         -e MARIADB_DATABASE=ot_teste3 -e MARIADB_USER=otserv -e MARIADB_PASSWORD="$password" \
@@ -56,11 +69,13 @@ wait "$second"
 run_migrations
 [[ $(sql ot_teste3 -e 'SELECT version FROM schema_migrations ORDER BY version') == "$(seq 1 "$latest")" ]]
 [[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM players') == "$players" ]]
+[[ $(saved_state ot_teste3) == "$original" ]]
 mapfile -t dumps < <(find "$work/backups" -name '*.sql.gz')
 [[ ${#dumps[@]} == 1 ]]
 sql -e 'CREATE DATABASE restored'
 gzip -dc "${dumps[0]}" | sql restored
 [[ $(sql restored -e 'SELECT COUNT(*) FROM players') == "$players" ]]
+[[ $(saved_state restored) == "$original" ]]
 [[ -z $(sql restored -e "SHOW TABLES LIKE 'schema_migrations'") ]]
 
 # MariaDB commits DDL implicitly. Retry the first statement after a later
