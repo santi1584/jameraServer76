@@ -41,6 +41,23 @@ services:
       timeout: 3s
       retries: 90
 
+  db-migrate:
+    extends:
+      file: compose.migrations.yml
+      service: db-migrate
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      MARIADB_DATABASE: ot_teste3
+      MARIADB_USER: otserv
+      MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
+      BACKUP_HOST: ${JAMERA_TEST_SUBNET_PREFIX}.10
+    networks:
+      - otserv-test-net
+    tmpfs:
+      - /backups
+
   otserv:
     platform: linux/amd64
     build:
@@ -48,8 +65,8 @@ services:
       dockerfile: docker/Dockerfile
     restart: "no"
     depends_on:
-      mariadb:
-        condition: service_healthy
+      db-migrate:
+        condition: service_completed_successfully
     environment:
       OTSERV_SQL_HOST: ${JAMERA_TEST_SUBNET_PREFIX}.10
       OTSERV_SQL_PORT: "3306"
