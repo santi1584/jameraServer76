@@ -34,3 +34,10 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9401, 'Save Test 1', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9402, 'Save Test 2', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9403, 'Save Test 3', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
+-- Ordinary characters on logout-eligible tiles for the reconnect controls.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9601, 'Takeover Test',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9602, 'Reconnect Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9603, 'Abandon Test',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9604, 'Silent Test',    7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
