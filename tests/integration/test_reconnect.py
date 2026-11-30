@@ -54,16 +54,23 @@ def test_abandoned_character_leaves_world(connect, server, server_control, measu
     with server_control.config({"StatusTimeout": 0}):
         first = connect("Abandon Test")
         assert online(server, first.character)
+        _, moved = step_somewhere(first)
         first.close(logout=False)
         started = time.monotonic()
         while online(server, first.character):
             assert time.monotonic() - started < 10, "closed character still online"
             time.sleep(0.1)
         measurements(f"TCP close to offline (100 ms polling): {time.monotonic() - started:.3f} s")
+        saved = server_control.sql("SELECT posx,posy,posz FROM players WHERE id=9603 AND account_id=7600")
+        assert tuple(map(int, saved.split())) == tuple(moved.to_pos)
+        reloaded = connect(first.character)
+        assert reloaded.position == moved.to_pos
+        reloaded.close()
 
         silent = connect("Silent Test", keepalive=False)
         started = time.monotonic()
         silent.wait_closed(timeout=155)
         elapsed = time.monotonic() - started
+        assert elapsed >= 115, f"silent socket was closed too early after {elapsed:.3f} s"
         assert not online(server, silent.character)
         measurements(f"open socket without ping replies to disconnect: {elapsed:.3f} s")

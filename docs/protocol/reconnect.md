@@ -14,8 +14,9 @@ at a time. Overlapping attempts can receive the stock login-error message
 
 For a character eligible to log out, the server can remove it on a creature
 tick after detecting TCP closure. An open socket that stops replying to pings
-is logged out after more than 24 missed five-second pings. Combat and other
-logout restrictions affect removal. The client can initiate a replacement
+is logged out after more than 24 missed five-second pings. During combat or
+on a no-logout tile the character stays in the world while logout is restricted.
+The client can initiate a replacement
 before the ping timeout.
 
 In the full-map integration test an active takeover took 1.002 s and immediate
