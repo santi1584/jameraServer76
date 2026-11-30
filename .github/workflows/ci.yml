@@ -33,7 +33,13 @@ jobs:
         run: tests/test-db-backup.sh
 
   integration-tests:
-    name: End-to-end tests (server + MariaDB in Docker)
+    name: End-to-end tests (${{ matrix.world }} world)
+    strategy:
+      fail-fast: false
+      matrix:
+        world: [small, full]
+    env:
+      JAMERA_TEST_WORLD: ${{ matrix.world }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
