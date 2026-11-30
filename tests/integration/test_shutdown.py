@@ -38,3 +38,29 @@ def test_stopping_server_saves_online_player(connect, server_control, measuremen
         compose("start", "otserv", env_overrides=environment)
         wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
     assert connect(player.character).position == move.to_pos
+
+
+def test_shutdown_reports_rejected_house_save(server_control):
+    """A stopped process must tell the operator if storage rejected the save."""
+    compose = server_control._compose
+    environment = server_control.baseline
+    cid = compose("ps", "-q", "otserv", env_overrides=environment, capture=True).strip()
+    server_control.sql("INSERT INTO houses (id,owner,paid) VALUES (970001,0,17)")
+    try:
+        server_control.sql("""
+            CREATE TRIGGER reject_test_house_delete BEFORE DELETE ON houses
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected test house failure'
+        """)
+        try:
+            compose("stop", "--timeout", "60", "otserv", env_overrides=environment)
+            result = subprocess.run(["docker", "wait", cid], text=True, capture_output=True,
+                                    timeout=60, check=True)
+            assert result.stdout.strip() == "1"
+            assert server_control.sql("SELECT paid FROM houses WHERE id=970001") == "17"
+            assert "[Server Save] Failed to save houses" in server_control.logs()
+        finally:
+            server_control.sql("DROP TRIGGER reject_test_house_delete")
+    finally:
+        server_control.sql("DELETE FROM houses WHERE id=970001")
+        compose("start", "otserv", env_overrides=environment)
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
