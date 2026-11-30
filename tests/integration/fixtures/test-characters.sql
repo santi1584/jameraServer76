@@ -40,3 +40,12 @@ INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, healt
 VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9501, 101, 10, 2148, 37, 0x0f25);
+
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, health, healthmax, mana, manamax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9510, 'Action Test', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
+       (9511, 'Spell Test', 7600, 1, 1, 1, 8, 4200, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3);
+INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
+VALUES (9510, 101, 3, 1988, 1, ''), (9510, 102, 101, 2674, 3, 0x0f03);
+
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9520, 'Temple Visitor', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
