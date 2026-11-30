@@ -100,5 +100,15 @@ jobs:
           docker run --rm --entrypoint ldd jamera-sanitizer-otserv /app/otserv > "$RUNNER_TEMP/otserv-ldd"
           grep -E 'libasan.* => /' "$RUNNER_TEMP/otserv-ldd"
           grep -E 'libubsan.* => /' "$RUNNER_TEMP/otserv-ldd"
+          # Exercise initialization before main independently of maps and SQL.
+          docker run --rm --entrypoint bash jamera-sanitizer-otserv -ec '
+            for attempt in {1..20}; do
+              echo "instrumented startup $attempt"
+              ASAN_OPTIONS=verbosity=1 /app/otserv --help > /tmp/probe 2>&1 || {
+                cat /tmp/probe
+                exit 1
+              }
+              grep -q "^Usage: otserv" /tmp/probe
+            done'
           python -m pip install -r tests/integration/requirements.txt
           tests/run-integration-tests.sh -v
