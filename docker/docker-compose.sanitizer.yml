@@ -1,0 +1,9 @@
+# Layer over the disposable integration stack. Preserve findings across every
+# container recreation, even if the last assertion has already passed.
+services:
+  otserv:
+    environment:
+      ASAN_OPTIONS: log_path=/sanitizer-reports/asan
+      UBSAN_OPTIONS: log_path=/sanitizer-reports/ubsan:print_stacktrace=1:halt_on_error=1
+    volumes:
+      - ${JAMERA_TEST_SANITIZER_REPORTS:?set the report directory}:/sanitizer-reports
