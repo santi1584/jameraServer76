@@ -45,7 +45,7 @@ cleanup() {
   local status=$?
   if [[ $status -ne 0 ]]; then
     log "FAILED (exit $status). Server and database logs:"
-    compose logs --no-color --tail=300 otserv mariadb || true
+    compose logs --no-color --tail=300 otserv mariadb db-migrate || true
     local cid
     cid="$(compose ps -a -q otserv 2>/dev/null || true)"
     if [[ -n "$cid" ]]; then
