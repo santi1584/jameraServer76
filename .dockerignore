@@ -5,6 +5,7 @@
 .github
 .claude
 docs
+AGENTS.md
 tests
 **/README.md
 **/*.log
