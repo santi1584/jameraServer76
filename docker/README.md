@@ -9,7 +9,7 @@ not expose port 7171 to anything beyond `localhost`.
 
 ## What's running
 
-Three containers on a private bridge network:
+Three containers share a Docker bridge network:
 
 - **`jamera-mariadb`** — MariaDB 10.6 holding accounts/characters/items.
   Schema and seed data (anonymized world plus the dev account) bootstrap
@@ -129,11 +129,13 @@ followed by `up` restores this state.
 
 ## Security notes
 
-- Network is a private docker bridge. otserv ↔ mariadb only. Neither can
-  talk to the public internet from inside the container.
+- Compose publishes the game port on IPv4 loopback and leaves MariaDB
+  unpublished. The services share a user-defined bridge. Containers can
+  initiate outbound connections subject to the host's routing and firewall.
 - otserv runs as UID 1000, `read_only: true`, `cap_drop: ALL`,
   `no-new-privileges:true`. Blast radius of a hypothetical compromise is
-  limited to writing to `/tmp` (tmpfs) and TCP to mariadb.
+  constrained by filesystem permissions, dropped capabilities, and the host's
+  network policy. The game has a writable tmpfs at `/tmp`.
 - The repo ships no prebuilt binaries; the `otserv` binary is always
   compiled from `source 7.6/` inside the builder stage.
 - `config.lua` ships only local-dev DB settings matching

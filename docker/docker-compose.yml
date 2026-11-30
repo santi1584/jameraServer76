@@ -5,10 +5,8 @@
 #  - otserv runs non-root, with a read-only root filesystem, all Linux
 #    capabilities dropped, and no-new-privileges. Whatever the binary does
 #    inside the container, it can't escalate.
-#  - The internal `otserv-net` is the only network either service can see.
-#    Outbound from otserv to the public internet would have to go through
-#    the docker daemon's default bridge, which we don't attach. Even if a
-#    Lua script tried to phone home, the syscall fails.
+#  - Services share otserv-net. Outbound routing follows the Docker host's
+#    network policy.
 #  - Game port is bound to 127.0.0.1 only — never exposed to your LAN.
 #  - mariadb's data lives in a named volume, not in the repo, so wiping
 #    the dev DB is `docker volume rm`.
@@ -136,6 +134,3 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/24
-    # No `internal: true` here because mariadb image needs to apt-pull init
-    # scripts on its very first boot; subsequent boots are network-cold but
-    # that's fine, the daemon caches.
