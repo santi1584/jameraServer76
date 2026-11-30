@@ -23,13 +23,13 @@ def online(server, character):
 
 def test_authenticated_takeover_keeps_character(connect, server, measurements):
     first = connect("Takeover Test")
-    _, moved = step_somewhere(first)
+    step_somewhere(first)
     with pytest.raises(LoginError):
         GameConnection.login(*server, TEST_ACCOUNT, "incorrect", first.character)
     # Incorrect credentials must leave the active session playable.
-    direction = first.position
+    old_position = first.position
     _, moved = step_somewhere(first)
-    assert moved.from_pos == direction
+    assert moved.from_pos == old_position
     started = time.monotonic()
     replacement = connect(first.character)
     measurements(f"takeover of an active socket: {time.monotonic() - started:.3f} s")
