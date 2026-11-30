@@ -1,6 +1,6 @@
 # Login-screen status
 
-A gateway can read the current player count before game login by opening a fresh TCP connection to the ordinary game port and sending six bytes.
+A gateway can read the current player count before game login by opening a fresh TCP connection to the ordinary game port and sending six bytes. The shipped Compose file publishes the port on `127.0.0.1:7171` on the Docker host. A gateway on another host needs a separately configured private route to the game.
 
 ```text
 04 00  ff 01  08 00

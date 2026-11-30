@@ -1,3 +1,4 @@
+import socket
 import struct
 import time
 
@@ -16,6 +17,13 @@ def query_counts(server):
         return online, maximum, peak
     finally:
         sock.close()
+
+
+def test_unavailable_status_listener_has_no_count():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as unavailable:
+        unavailable.bind(("127.0.0.1", 0))
+        with pytest.raises(ConnectionRefusedError):
+            query_counts(unavailable.getsockname())
 
 
 def test_status_counts_and_throttle(server, server_control, connect):
