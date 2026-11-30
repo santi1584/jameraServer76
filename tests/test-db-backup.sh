@@ -7,8 +7,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-sh tests/test-backup-collision.sh
 IMAGE=mariadb:10.6
+docker run --rm --network none --user "$(id -u):$(id -g)" -v "$ROOT:/repo:ro" \
+    -w /repo --entrypoint sh "$IMAGE" tests/test-backup-collision.sh
 ID="dbbackup-test-$$"
 NET="$ID-net"
 SRC="$ID-src"

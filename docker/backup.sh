@@ -39,6 +39,11 @@ prune() {
 
 dump_once() (
 	umask 077
+	export LC_ALL=C
+	# Snapshot acquisition and pruning must agree on age. A slower earlier
+	# dump cannot publish last and displace a newer one at BACKUP_KEEP=1.
+	exec 9>>"$DIR/.backup.lock"
+	flock -x 9 || return 1
 	stage=$(mktemp -d "$DIR/.dump-XXXXXXXX") || return 1
 	trap 'rm -rf -- "$stage"' EXIT
 	trap 'exit 1' HUP INT TERM
@@ -47,10 +52,7 @@ dump_once() (
 		--default-character-set=utf8mb4 "$DB" > "$stage/dump.sql" &&
 		tail -n 1 "$stage/dump.sql" | grep -q '^-- Dump completed' &&
 		gzip "$stage/dump.sql"; then
-		# Serialize the short publication/retention step. Dumps can run concurrently.
 		# A rename on the same filesystem exposes only a completed gzip stream.
-		exec 9>>"$DIR/.backup.lock"
-		flock -x 9 || return 1
 		out="$DIR/$DB-$stamp.sql.gz"
 		# Retention may already have pruned the unsuffixed or earlier files.
 		# Fixed-width suffixes sort in publication order within one timestamp.
