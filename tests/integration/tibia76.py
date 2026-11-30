@@ -334,6 +334,14 @@ def interaction_updates(frame, known_names):
             yield "speech", Speech(name, kind, position, channel, reader.string())
         elif opcode == 0x83:
             yield "effect", (reader.position(), reader.u8())
+        elif opcode == 0x84:
+            yield "animated_text", (reader.position(), reader.u8(), reader.string())
+        elif opcode == 0x85:
+            yield "distance_effect", (reader.position(), reader.position(), reader.u8())
+        elif opcode == 0x8C:
+            yield "creature_health", (reader.u32(), reader.u8())
+        elif opcode == 0xA3:
+            yield "target_cleared", None
         elif opcode == 0xA0:
             yield "stats", PlayerStats.read(reader)
         elif opcode == 0xA1:
@@ -711,6 +719,13 @@ class GameConnection:
 
     def use_item(self, position: Position, sprite_id: int, stack: int = 0, window: int = 0):
         return self.send(b"\x82" + position.pack() + struct.pack("<HBB", sprite_id, stack, window))
+
+    def attack(self, creature_id: int):
+        return self.send(b"\xa1" + struct.pack("<I", creature_id))
+
+    def move_item(self, source: Position, item: WireItem, stack: int, destination: Position):
+        return self.send(b"\x78" + source.pack() + struct.pack("<HB", item.sprite_id, stack)
+                         + destination.pack() + bytes([item.subtype or 1]))
 
     def close_container(self, window: int):
         return self.send(bytes((0x87, window)))
