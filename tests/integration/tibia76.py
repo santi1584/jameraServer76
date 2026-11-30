@@ -718,12 +718,14 @@ class GameConnection:
     def say(self, text: str):
         return self.send(b"\x96\x01" + encode_string(text))
 
-    def wait_update(self, kind, predicate=None, timeout=5.0):
-        """Return the matching update and retain other batched events for later assertions."""
+    def wait_update(self, kind=None, predicate=None, timeout=5.0):
+        """Return a matching update, or the next (kind, event) pair in wire order."""
         deadline = time.monotonic() + timeout
         if self._known_names is None:
             self.initial_state()
         while True:
+            if kind is None and self._pending_updates:
+                return self._pending_updates.pop(0)
             for index, (event_kind, event) in enumerate(self._pending_updates):
                 if event_kind == kind and (predicate is None or predicate(event)):
                     self._pending_updates.pop(index)
