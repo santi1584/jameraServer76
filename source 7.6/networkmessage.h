@@ -22,6 +22,7 @@
 #define __OTSERV_NETWORK_MESSAGE_H__
 
 #include <boost/shared_ptr.hpp>
+#include <cstring>
 
 #include "definitions.h"
 #include "otsystem.h"
@@ -70,7 +71,8 @@ public:
 			m_ReadPos = m_MsgSize;
 			return 0;
 		}
-		uint16_t v = *(uint16_t*)(m_MsgBuf + m_ReadPos);
+		uint16_t v;
+		std::memcpy(&v, m_MsgBuf + m_ReadPos, sizeof(v));
 		m_ReadPos += 2;
 		return v;
 	}
@@ -82,7 +84,8 @@ public:
 			m_ReadPos = m_MsgSize;
 			return 0;
 		}
-		uint32_t v = *(uint32_t*)(m_MsgBuf + m_ReadPos);
+		uint32_t v;
+		std::memcpy(&v, m_MsgBuf + m_ReadPos, sizeof(v));
 		m_ReadPos += 4;
 		return v;
 	}
@@ -109,13 +112,13 @@ public:
 	void AddU16(uint16_t value){
 		if(!canAdd(2))
 			return;
-		*(uint16_t*)(m_MsgBuf + m_ReadPos) = value;
+		std::memcpy(m_MsgBuf + m_ReadPos, &value, sizeof(value));
 		m_ReadPos += 2; m_MsgSize += 2;
 	}
 	void AddU32(uint32_t value){
 		if(!canAdd(4))
 			return;
-		*(uint32_t*)(m_MsgBuf + m_ReadPos) = value;
+		std::memcpy(m_MsgBuf + m_ReadPos, &value, sizeof(value));
 		m_ReadPos += 4; m_MsgSize += 4;
 	}
 	void AddBytes(const char* bytes, uint32_t size);
