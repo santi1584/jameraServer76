@@ -160,6 +160,13 @@ The Dockerfile passes `-std=c++14 -fpermissive
 -Wno-deprecated-declarations` and `-pthread` so the rest of the 2017
 source compiles cleanly against Ubuntu 18.04's toolchain.
 
+CI pins the Ubuntu base by digest and caches both stages' layers in GitHub
+Actions. A cold build still downloads Bionic packages. The integration job
+loads the image archive from the build job and runs Compose with
+`--no-build`, including when a test recreates the server. The archive is
+kept for one day. After it expires, rerun the full workflow to build a new
+archive. Local Compose builds use the local Docker cache.
+
 ## Troubleshooting
 
 **`otserv` exits immediately with a SQL error.** mariadb wasn't ready
