@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
 | [#38, startup migrations](https://github.com/santi1584/jameraServer76/pull/38) | Log players out, stop the old game, retain the MariaDB volume and ensure `docker/backups/` is writable by `BACKUP_UID:BACKUP_GID` (default `1000:1000`). On `docker compose up --build`, the migration service takes a restorable dump under `backups/pre-migration/` before creating the version ledger. Existing player data is preserved. See [migration and restore instructions](../docker/README.md). |
 | [#37, integration client](https://github.com/santi1584/jameraServer76/pull/37) | The test client reads the login map, inventory and player stats. No operator action is required. |
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
