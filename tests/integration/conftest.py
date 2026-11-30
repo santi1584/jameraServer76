@@ -37,7 +37,7 @@ PORT = int(os.environ.get("JAMERA_TEST_PORT", "17171"))
 STARTUP_TIMEOUT = float(os.environ.get("JAMERA_TEST_STARTUP_TIMEOUT", "300"))
 
 
-def wait_until_ready(host: str, port: int, timeout: float) -> None:
+def wait_until_ready(host: str, port: int, timeout: float, check_running=None) -> None:
     """Block until the login server returns a character list. A merely open
     port is not enough: docker's port proxy accepts connections before the
     server listens, and the server refuses logins while the world loads."""
@@ -49,6 +49,8 @@ def wait_until_ready(host: str, port: int, timeout: float) -> None:
             return
         except (OSError, LoginError, ConnectionClosed, TimeoutError) as exc:
             last_error = exc
+            if check_running:
+                check_running()
             time.sleep(1)
     raise RuntimeError(f"server at {host}:{port} not ready after {timeout:.0f}s: {last_error!r}")
 
@@ -105,7 +107,14 @@ class ServerControl:
             "up", "-d", "--no-build", "--no-deps", "--force-recreate", "--timeout", "3", "otserv",
             env_overrides=combined,
         )
-        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+        def check_running():
+            if not self._compose("ps", "--status", "running", "-q", "otserv",
+                                 env_overrides=combined, capture=True).strip():
+                logs = self._compose("logs", "--no-color", "--tail=100", "otserv",
+                                     env_overrides=combined, capture=True)
+                raise RuntimeError(f"otserv exited during restart:\n{logs}")
+
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT, check_running)
 
     @contextlib.contextmanager
     def config(self, overrides: Union[str, Dict[str, object]]):
