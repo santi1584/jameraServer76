@@ -288,7 +288,23 @@ class Speech(NamedTuple):
     text: str
 
 
-def interaction_updates(frame):
+def read_creature(reader, marker, position, known_names):
+    if marker == 0x61:
+        known_names.pop(reader.u32(), None)
+        creature_id, name = reader.u32(), reader.string()
+        known_names[creature_id] = name
+    else:
+        creature_id = reader.u32()
+        if creature_id not in known_names:
+            raise ProtocolError(f"unknown creature reference {creature_id}")
+        name = known_names[creature_id]
+    health, direction = reader.u8(), reader.u8()
+    reader.skip(4 if reader.u8() else 2)  # outfit colors or item sprite
+    reader.skip(6)  # light, speed, skull, party shield
+    return creature_id, VisibleCreature(name, position, health, direction)
+
+
+def interaction_updates(frame, known_names):
     """Decode ordinary post-login actions from message boundaries."""
     reader = Reader(frame.payload)
     while reader.remaining():
@@ -326,6 +342,12 @@ def interaction_updates(frame):
             yield "text", (reader.u8(), reader.string())
         elif opcode == 0x6D:
             yield "move", (reader.position(), reader.u8(), reader.position())
+        elif opcode == 0x6A:
+            position, marker = reader.position(), reader.u16()
+            if marker in (0x61, 0x62):
+                yield "creature_add", read_creature(reader, marker, position, known_names)
+            else:
+                yield "tile_add", (position, read_item(reader, marker))
         elif opcode == 0x6B:
             position, stack, thing = reader.position(), reader.u8(), reader.u16()
             if thing == 0x63:
@@ -386,20 +408,8 @@ def read_map(reader, center):
                     if len(stack) == 10:
                         raise ProtocolError(f"more than ten things at {pos}")
                     if marker in (0x61, 0x62):
-                        if marker == 0x61:
-                            removed = reader.u32()
-                            known_names.pop(removed, None)
-                            creature_id, name = reader.u32(), reader.string()
-                            known_names[creature_id] = name
-                        else:
-                            creature_id = reader.u32()
-                            if creature_id not in known_names:
-                                raise ProtocolError(f"unknown creature reference {creature_id}")
-                            name = known_names[creature_id]
-                        health, direction = reader.u8(), reader.u8()
-                        reader.skip(4 if reader.u8() else 2)  # outfit colors or item sprite
-                        reader.skip(6)  # light, speed, skull, party shield
-                        creatures[creature_id] = VisibleCreature(name, pos, health, direction)
+                        creature_id, creature = read_creature(reader, marker, pos, known_names)
+                        creatures[creature_id] = creature
                         stack.append(creature_id)
                     else:
                         stack.append(read_item(reader, marker))
@@ -602,6 +612,7 @@ class GameConnection:
     keepalive_interval: float = 4.0
     _last_ping: float = 0.0
     _pending_updates: list = field(default_factory=list)
+    _known_names: Optional[dict] = None
 
     # -- connecting -------------------------------------------------------
 
@@ -664,6 +675,8 @@ class GameConnection:
         reader = Reader(self.login_frame.payload)
         _, position = self._read_login_header(reader)
         tiles, creatures = read_map(reader, position)
+        if self._known_names is None:
+            self._known_names = {cid: creature.name for cid, creature in creatures.items()}
         effects = []
         opcode = reader.u8()
         if opcode == 0x83:
@@ -708,6 +721,8 @@ class GameConnection:
     def wait_update(self, kind, predicate=None, timeout=5.0):
         """Return the matching update and retain other batched events for later assertions."""
         deadline = time.monotonic() + timeout
+        if self._known_names is None:
+            self.initial_state()
         while True:
             for index, (event_kind, event) in enumerate(self._pending_updates):
                 if event_kind == kind and (predicate is None or predicate(event)):
@@ -716,7 +731,7 @@ class GameConnection:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise TimeoutError(f"no {kind} update within {timeout}s")
-            self._pending_updates.extend(interaction_updates(self.recv_frame(remaining)))
+            self._pending_updates.extend(interaction_updates(self.recv_frame(remaining), self._known_names))
 
     def turn(self, direction: Direction) -> float:
         """Send a turn (0x6F-0x72). Returns the monotonic send time."""
