@@ -31,8 +31,14 @@ export JAMERA_TEST_COMPOSE_FILE="$COMPOSE_FILE"
 export OTSERV_CONFIG_OVERRIDES="${OTSERV_CONFIG_OVERRIDES:-}"
 PYTHON="${PYTHON:-python3}"
 STARTUP_TIMEOUT="${JAMERA_TEST_STARTUP_TIMEOUT:-300}"
-
-compose() { docker compose -p "$JAMERA_TEST_PROJECT" -f "$COMPOSE_FILE" "$@"; }
+compose_files=(-f "$COMPOSE_FILE")
+if [[ -n "${JAMERA_TEST_SANITIZER_REPORTS:-}" ]]; then
+  export JAMERA_TEST_COMPOSE_OVERLAY="$ROOT/docker/docker-compose.sanitizer.yml"
+fi
+if [[ -n "${JAMERA_TEST_COMPOSE_OVERLAY:-}" ]]; then
+  compose_files+=(-f "$JAMERA_TEST_COMPOSE_OVERLAY")
+fi
+compose() { docker compose -p "$JAMERA_TEST_PROJECT" "${compose_files[@]}" "$@"; }
 log() { echo "[integration] $*"; }
 
 if ! "$PYTHON" -c 'import pytest' 2>/dev/null; then

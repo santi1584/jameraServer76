@@ -79,12 +79,15 @@ class ServerControl:
     def __init__(self, project: str, compose_file: str):
         self.project = project
         self.compose_file = compose_file
+        self.command = ["docker", "compose", "-p", self.project, "-f", self.compose_file]
+        if overlay := os.environ.get("JAMERA_TEST_COMPOSE_OVERLAY"):
+            self.command.extend(["-f", overlay])
         self.baseline = os.environ.get("OTSERV_CONFIG_OVERRIDES", "")
 
     def _compose(self, *args: str, env_overrides: str, capture: bool = False) -> str:
         env = dict(os.environ, OTSERV_CONFIG_OVERRIDES=env_overrides)
         result = subprocess.run(
-            ["docker", "compose", "-p", self.project, "-f", self.compose_file, *args],
+            [*self.command, *args],
             env=env,
             check=True,
             text=True,
@@ -119,7 +122,7 @@ class ServerControl:
         in the same compose project) and return its tab-separated rows
         without a header."""
         result = subprocess.run(
-            ["docker", "compose", "-p", self.project, "-f", self.compose_file, "exec", "-T", "mariadb",
+            [*self.command, "exec", "-T", "mariadb",
              "mariadb", "-uotserv", "-pdev-otserv-pass-not-for-prod", "ot_teste3", "-N", "-B", "-e", query],
             env=dict(os.environ, OTSERV_CONFIG_OVERRIDES=self.baseline),
             check=True,

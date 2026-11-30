@@ -84,3 +84,11 @@ To run pytest against a stack that is already up (for example one started
 with `JAMERA_TEST_KEEP=1`), set `JAMERA_TEST_PORT` and run `python3 -m pytest`
 from this directory. Tests that use `server_control` also need
 `JAMERA_TEST_COMPOSE_PROJECT` and `JAMERA_TEST_COMPOSE_FILE`.
+
+## Sanitizer run on amd64
+
+Build the instrumented image with `docker build --build-arg SANITIZE=1 -f docker/Dockerfile -t jamera-sanitizer-otserv .`.
+Create an empty report directory writable by container UID 1000, then run
+`JAMERA_TEST_PROJECT=jamera-sanitizer JAMERA_TEST_NO_BUILD=1 JAMERA_TEST_SANITIZER_REPORTS=/absolute/path/to/reports tests/run-integration-tests.sh -v`.
+Inspect that directory after teardown. ASan and UBSan write findings there
+even when an individual test recreates the server. CI fails on any report.
