@@ -9,7 +9,7 @@ not expose port 7171 to anything beyond `localhost`.
 
 ## What's running
 
-Three containers on a private bridge network:
+The Compose stack runs these services on a bridge network:
 
 - **`jamera-mariadb`** — MariaDB 10.6 holding accounts/characters/items.
   Schema and seed data (anonymized world plus the dev account) bootstrap
@@ -17,6 +17,8 @@ Three containers on a private bridge network:
 - **`jamera-otserv`** — the compiled `otserv` binary. Non-root, read-only
   root filesystem, no Linux capabilities, no-new-privileges. Listens on
   port 7171.
+- **`db-migrate`** — checks the schema, backs up before pending changes,
+  applies them, and exits before the server and daily backups start.
 
 - **`jamera-db-backup`** — MariaDB 10.6 image running `backup.sh`: one
   database dump shortly after start, then one per day. See
@@ -34,6 +36,7 @@ and Apple-silicon macOS (via the amd64 emulation Docker Desktop provides).
 ```bash
 git clone https://github.com/santi1584/jameraServer76.git
 cd jameraServer76/docker
+mkdir -p backups
 docker compose up --build      # ~5–10 min first build
 ```
 
@@ -42,7 +45,8 @@ The first boot does a lot:
    cached and take <30 seconds unless source changes).
 2. Pulls the mariadb image.
 3. mariadb runs the SQL dump to create the schema and seed data.
-4. otserv waits for mariadb to be healthy, then starts.
+4. db-migrate checks the healthy database. The game and daily backup service
+   start once the check and any pending migrations finish.
 
 You'll see otserv output ending with `Tibia World RPG OldSchool Server
 Running...` once it's accepting connections.
@@ -81,6 +85,31 @@ docker compose exec mariadb mariadb -uotserv -pdev-otserv-pass-not-for-prod ot_t
 
 ## Backups
 
+### Upgrading an existing volume
+
+Before a rebuild, keep the current database volume and create `docker/backups/`
+with write access for `BACKUP_UID` and `BACKUP_GID` (both default to 1000).
+Have players log out and stop the old game process before a schema upgrade.
+`docker compose up --build` starts the one-shot `db-migrate` service after
+MariaDB is healthy. It checks ordered SQL files against `schema_migrations`
+under a database lock. If any are pending, it takes a complete compressed
+dump in a new directory under `backups/pre-migration/`. The normal daily
+retention applies only to dumps in the top-level backup directory.
+
+The server starts after the migration service succeeds. A failed backup or
+SQL statement leaves startup blocked. Inspect `docker compose logs db-migrate`,
+correct the cause and run `docker compose up` again. Previously completed
+versions are checksum-verified on each run. A database newer than the checkout
+requires a compatible checkout or a restore into a fresh volume.
+
+Add SQL files to `docker/migrations/` in sequence (`0001-name.sql`, etc.).
+Use additive operations that can be rerun after an interruption. MariaDB can
+commit DDL before the rest of the file succeeds. Keep applied files immutable.
+Version 1 adds only the migration ledger. Verify backups and restoration with
+`bash tests/test-migrations.sh`.
+
+### Daily backups
+
 The `db-backup` service runs `mariadb-dump --single-transaction` (a
 consistent snapshot, no table locks, the game keeps running) and writes
 gzipped dumps to **`docker/backups/`** on the host (gitignored), named
@@ -101,20 +130,35 @@ docker compose exec db-backup sh /backup.sh once
 ls -l backups/
 ```
 
-Restore into a fresh volume (this wipes the current data):
+Restore into a separate Compose project. Keep the current database volume
+until you have verified the restored world. Use a checkout compatible with
+the chosen snapshot. Run these commands in Bash from `docker/`. Set `dump`
+to the actual daily archive or the archive inside the pre-migration directory
+printed by `db-migrate`.
 
 ```bash
-docker compose down -v                    # removes the mariadb-data volume
-docker compose up -d mariadb              # empty database; wait until healthy
-# Restore as root: the dump contains triggers with DEFINER=root.
-gunzip -c backups/ot_teste3-<timestamp>.sql.gz | \
-  docker compose exec -T mariadb mariadb -uroot -pdev-root-pass-not-for-prod ot_teste3
-docker compose up -d
+set -euo pipefail
+dump=/path/to/selected.sql.gz
+gzip -t "$dump"
+gzip -dc "$dump" | tail -n 1 | grep -q '^-- Dump completed'
+restore_project="jamera-restore-$(date -u +%Y%m%d%H%M%S)"
+if docker volume inspect "${restore_project}_mariadb-data" >/dev/null 2>&1; then
+  echo "Choose a fresh restore project name" >&2
+  exit 1
+fi
+# Log players out first. The fixed container names must be free.
+docker compose down
+docker compose -p "$restore_project" up -d --wait mariadb
+gzip -dc "$dump" | docker compose -p "$restore_project" exec -T mariadb \
+  sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot "$MARIADB_DATABASE"'
+docker compose -p "$restore_project" exec -T mariadb \
+  sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" exec mariadb -uroot "$MARIADB_DATABASE" -e "SELECT COUNT(*) FROM players"'
 ```
 
-On a fresh volume the init script loads `../ot_teste3.sql` first; the
-restore then overwrites every table, because the dump drops and recreates
-them. Log in with an existing character to confirm.
+Verify the count and a known character's saved position or inventory against
+the intended snapshot. Once verified, use `docker compose -p "$restore_project"
+up -d --build` and keep that project name for subsequent commands. The
+original project's volume is still available if verification fails.
 
 `tests/test-db-backup.sh` exercises dump, retention and restore against
 throwaway containers (needs only Docker) and runs in CI.
