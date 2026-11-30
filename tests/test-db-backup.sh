@@ -7,6 +7,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
+sh tests/test-backup-collision.sh
 IMAGE=mariadb:10.6
 ID="dbbackup-test-$$"
 NET="$ID-net"
