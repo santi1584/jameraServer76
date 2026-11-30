@@ -1,0 +1,26 @@
+# Rebuilding the server
+
+Read the entries since your last rebuild before updating a running world.
+Keep the MariaDB volume and verify a restorable backup first. The seed
+dump initializes an empty volume. Keep the current volume when rebuilding.
+`docker compose down -v` removes the volume and deletes saved progress.
+
+| Change | What the operator or player will notice |
+| --- | --- |
+| [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
+| [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
+| [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
+| [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
+| [#38, startup migrations](https://github.com/santi1584/jameraServer76/pull/38) | Log players out, stop the old game, retain the MariaDB volume and ensure `docker/backups/` is writable by `BACKUP_UID:BACKUP_GID` (default `1000:1000`). On `docker compose up --build`, the migration service takes a restorable dump under `backups/pre-migration/` before creating the version ledger. Existing player data is preserved. See [migration and restore instructions](../docker/README.md). |
+| [#37, integration client](https://github.com/santi1584/jameraServer76/pull/37) | The test client reads the login map, inventory and player stats. No operator action is required. |
+| [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
+| [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
+| [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
+| [#22, network replies](https://github.com/santi1584/jameraServer76/pull/22) | The server sends a task's output at the end of that task and enables TCP_NODELAY. Clients receive faster replies using the same protocol. |
+| [#21, periodic saves](https://github.com/santi1584/jameraServer76/pull/21) | The default, `mapSaveFrequence = 0`, keeps house items on the periodic player-save interval. A positive value saves house items on a separate interval in minutes. A crash between saves can lose or duplicate an item moved between a house and a player. |
+| [#20, idle kick](https://github.com/santi1584/jameraServer76/pull/20) | An idle kick sends the player a message and closes the socket so the client can return to login. |
+| [#19, integration tests](https://github.com/santi1584/jameraServer76/pull/19) | The test runner creates a disposable Compose stack. Its optional `OTSERV_CONFIG_OVERRIDES` environment variable appends Lua assignments and defaults to empty. Continue to start the game with the ordinary dev Compose file. |
+| [#18, database backups](https://github.com/santi1584/jameraServer76/pull/18) | Create `docker/backups/` with ownership matching `BACKUP_UID` and `BACKUP_GID` (both default to 1000). The new Compose service takes a daily dump and keeps `BACKUP_KEEP=7` by default. It replaces `DatabaseBackupAtSave`. See the [backup and restore instructions](../docker/README.md#backups). |
+
+Add an entry with each subsequent change, including the default for new options, the migration
+path for existing volumes, and any action needed by a stock or web client.
