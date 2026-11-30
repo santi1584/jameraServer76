@@ -67,10 +67,15 @@ def test_example(connect, server_control):
     print(server_control.logs())
 ```
 
+- Call `state = conn.initial_state()` to decode the first map from its wire
+  boundaries through inventory, stats and skills. Tile stacks contain
+  `WireItem(sprite_id, subtype)` values and creature IDs. For example,
+  `state.creatures[conn.player_id].position` gives the player's tile as
+  reported in the map. Item widths come from the effective Docker overlay.
 - Every server frame is kept in `conn.frames` with its arrival time
   (`time.monotonic()`). The server batches several messages into one frame,
-  and the client does not decode map data, so it searches frames for known
-  values instead (`find_self_move`, `Frame.contains_string`).
+  and existing movement and text helpers search subsequent frames for known
+  values (`find_self_move`, `Frame.contains_string`).
 - `conn.wait_for(predicate, timeout)` reads until a frame matches;
   `wait_closed` returns when the server closes the connection. Timeouts raise
   `TimeoutError`, a closed connection raises `ConnectionClosed`.
