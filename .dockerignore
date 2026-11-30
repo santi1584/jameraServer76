@@ -16,3 +16,6 @@ docker/docker-compose*.yml
 docker/README.md
 docker/build.sh
 docker/backups
+docker/compose.migrations.yml
+docker/migrate.sh
+docker/migrations
