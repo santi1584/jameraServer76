@@ -1,0 +1,19 @@
+# Rebuilding the server
+
+Read the entries since your last rebuild before updating a running world.
+Keep the MariaDB volume and verify a restorable backup first. The seed
+dump initializes an empty volume. Reimporting it over an existing world
+would replace saved progress.
+
+| Change | What the operator or player will notice |
+| --- | --- |
+| [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
+| [#22, network replies](https://github.com/santi1584/jameraServer76/pull/22) | The server sends a task's output at the end of that task and enables TCP_NODELAY. Clients receive faster replies using the same protocol. |
+| [#21, periodic saves](https://github.com/santi1584/jameraServer76/pull/21) | `mapSaveFrequence = 0` keeps house items on the periodic player-save interval. A positive value saves house items on a separate interval in minutes. A crash between saves can lose or duplicate an item moved between a house and a player. |
+| [#20, idle kick](https://github.com/santi1584/jameraServer76/pull/20) | An idle kick sends the player a message and closes the socket so the client can return to login. |
+| [#19, integration tests](https://github.com/santi1584/jameraServer76/pull/19) | The test runner creates a disposable Compose stack. Continue to start the game with the ordinary dev Compose file. |
+| [#18, database backups](https://github.com/santi1584/jameraServer76/pull/18) | Create `docker/backups/` with ownership suitable for the backup service. The new Compose service takes a daily dump and keeps seven by default. It replaces `DatabaseBackupAtSave`. See the [backup and restore instructions](../docker/README.md#backups). |
+
+These six changes require no database migration. Add an entry with each
+subsequent change, including the default for new options, the migration
+path for existing volumes, and any action needed by a stock or web client.

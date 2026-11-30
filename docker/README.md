@@ -27,6 +27,8 @@ Only the otserv container's `7171` is exposed to the host, and only on
 
 ## Setup
 
+Before rebuilding an existing world, read the [upgrade notes](../docs/upgrades.md).
+
 You'll need [Docker Desktop](https://www.docker.com/products/docker-desktop/)
 or a compatible engine. Tested on Intel macOS, should also work on Linux
 and Apple-silicon macOS (via the amd64 emulation Docker Desktop provides).
