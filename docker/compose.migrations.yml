@@ -1,0 +1,16 @@
+# Shared by the dev and disposable test stacks. The caller supplies database
+# credentials, the network and a writable /backups mount.
+services:
+  db-migrate:
+    image: mariadb:10.6
+    entrypoint: ["bash", "/migrate.sh"]
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./migrate.sh:/migrate.sh:ro
+      - ./migrations:/migrations:ro
+      - ./backup.sh:/backup.sh:ro

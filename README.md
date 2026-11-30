@@ -16,6 +16,7 @@ troubleshooting are in [`docker/README.md`](docker/README.md).
 
 ```bash
 cd docker
+mkdir -p backups              # writable by the backup/migration user
 docker compose up --build      # first build takes a few minutes
 ```
 
