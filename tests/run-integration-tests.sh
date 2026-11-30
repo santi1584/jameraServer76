@@ -34,8 +34,7 @@ PYTHON="${PYTHON:-python3}"
 STARTUP_TIMEOUT="${JAMERA_TEST_STARTUP_TIMEOUT:-300}"
 export JAMERA_TEST_WORLD="${JAMERA_TEST_WORLD:-small}"
 case "$JAMERA_TEST_WORLD" in
-  small) OTSERV_CONFIG_OVERRIDES+=$'\nMap = "/test-world/world.otbm"' ;;
-  full) ;;
+  small|full) ;;
   *) echo "JAMERA_TEST_WORLD must be small or full" >&2; exit 2 ;;
 esac
 
