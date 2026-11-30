@@ -14,7 +14,18 @@ the server accepts logins, runs pytest, prints the server and database logs
 if anything fails, and removes the stack (`JAMERA_TEST_KEEP=1` keeps it).
 The first build takes several minutes, more under emulation on ARM.
 
-Each server needs about 2.6 GiB of memory once the map is loaded. On Docker
+The default test world has 1,089 walkable tiles and a town 3 temple at
+(128, 128, 7). The fixture in `fixtures/small-world/` is mounted read-only
+in the test stack. Run `python3 tests/integration/fixtures/small-world/generate.py`
+from the repository root to regenerate its OTBM after editing the layout.
+The normal server image still ships the full world. Both test worlds use
+the same image, MariaDB seed, test accounts and scripts. After import, the
+small test database clears the full world's house-item blobs because their
+tile coordinates belong to the full map. CI runs the entire
+suite on each world. To exercise the original world locally, run
+`JAMERA_TEST_WORLD=full tests/run-integration-tests.sh`.
+
+Each full-world server needs about 2.6 GiB of memory once the map is loaded. On Docker
 Desktop with the default 4 GiB VM, a second server (the dev stack plus a test
 stack, or two test stacks) gets OOM-killed during startup; the runner then
 reports `oom_killed=true`. Give the VM more memory or stop the other stack.
@@ -34,6 +45,7 @@ JAMERA_TEST_PORT=17172 tests/run-integration-tests.sh
 | `JAMERA_TEST_PORT` | `17171`, bound to `127.0.0.1` only |
 | `JAMERA_TEST_SUBNET_PREFIX` | `172.29.<port % 256>` (a `/24`) |
 | `JAMERA_TEST_PROJECT` | `jamera-it-<port>` |
+| `JAMERA_TEST_WORLD` | `small`, or `full` for the shipped map |
 | `OTSERV_CONFIG_OVERRIDES` | empty: Lua appended to `config.lua` for the whole run |
 
 Nothing is reachable from the network: the game port is published on

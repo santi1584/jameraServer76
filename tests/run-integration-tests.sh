@@ -12,6 +12,7 @@
 #   OTSERV_CONFIG_OVERRIDES     Lua appended to config.lua for the whole run
 #   JAMERA_TEST_KEEP=1          leave the stack running afterwards
 #   JAMERA_TEST_NO_BUILD=1      reuse the already built image
+#   JAMERA_TEST_WORLD           small (default) or full
 #   PYTHON                      interpreter with pytest (default python3)
 #
 # Several runs can share a machine as long as each uses its own port, e.g.
@@ -31,6 +32,11 @@ export JAMERA_TEST_COMPOSE_FILE="$COMPOSE_FILE"
 export OTSERV_CONFIG_OVERRIDES="${OTSERV_CONFIG_OVERRIDES:-}"
 PYTHON="${PYTHON:-python3}"
 STARTUP_TIMEOUT="${JAMERA_TEST_STARTUP_TIMEOUT:-300}"
+export JAMERA_TEST_WORLD="${JAMERA_TEST_WORLD:-small}"
+case "$JAMERA_TEST_WORLD" in
+  small|full) ;;
+  *) echo "JAMERA_TEST_WORLD must be small or full" >&2; exit 2 ;;
+esac
 
 compose() { docker compose -p "$JAMERA_TEST_PROJECT" -f "$COMPOSE_FILE" "$@"; }
 log() { echo "[integration] $*"; }
@@ -73,7 +79,8 @@ else
 fi
 
 log "waiting for the game server to accept logins (up to ${STARTUP_TIMEOUT}s)..."
-deadline=$(( $(date +%s) + STARTUP_TIMEOUT ))
+started=$(date +%s)
+deadline=$(( started + STARTUP_TIMEOUT ))
 until (cd "$ROOT/tests/integration" && "$PYTHON" -c '
 import sys, conftest
 conftest.wait_until_ready(conftest.HOST, conftest.PORT, 5)
@@ -87,7 +94,12 @@ conftest.wait_until_ready(conftest.HOST, conftest.PORT, 5)
     exit 1
   fi
 done
-log "server is up"
+server_id="$(compose ps -q otserv)"
+ready_seconds=$(( $(date +%s) - started ))
+map_time="$(compose logs --no-color otserv | sed -n 's/.*\(\[OTBM Loader\] Loading time.*\)/\1/p' | tail -1)"
+memory="$(docker stats --no-stream --format '{{.MemUsage}}' "$server_id")"
+log "world=$JAMERA_TEST_WORLD seconds from Compose startup completion to login=$ready_seconds"
+log "$map_time; memory after login=$memory"
 
 cd "$ROOT/tests/integration"
 "$PYTHON" -m pytest "$@"
