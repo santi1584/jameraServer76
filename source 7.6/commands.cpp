@@ -130,12 +130,7 @@ Commands::Commands()
 	
 	//setup command map
 	for(uint32_t i = 0; i < sizeof(defined_commands) / sizeof(defined_commands[0]); i++){
-		Command* cmd = new Command;
-		cmd->loaded = false;
-		cmd->accesslevel = 1;
-		cmd->f = defined_commands[i].f;
-		std::string key = defined_commands[i].name;
-		commandMap[key] = cmd;
+		commandMap[defined_commands[i].name] = Command{defined_commands[i].f, 1, false};
 	}
 }
 
@@ -166,9 +161,9 @@ bool Commands::loadXml(const std::string& _datadir)
 					int alevel;
 					if(it != commandMap.end()){
 						if(readXMLInteger(p,"access",alevel)){
-							if(!it->second->loaded){
-								it->second->accesslevel = alevel;
-								it->second->loaded = true;
+							if(!it->second.loaded){
+								it->second.accesslevel = alevel;
+								it->second.loaded = true;
 							}
 							else{
 								std::cout << "Duplicated command " << strCmd << std::endl;
@@ -194,7 +189,7 @@ bool Commands::loadXml(const std::string& _datadir)
 
 	//
 	for(CommandMap::iterator it = commandMap.begin(); it != commandMap.end(); ++it){
-		if(it->second->loaded == false){
+		if(it->second.loaded == false){
 			std::cout << "Warning: Missing access level for command " << it->first << std::endl;
 		}
 		//register command tag in game
@@ -209,8 +204,8 @@ bool Commands::reload()
 {
 	loaded = false;
 	for(CommandMap::iterator it = commandMap.begin(); it != commandMap.end(); ++it){
-		it->second->accesslevel = 1;
-		it->second->loaded = false;
+		it->second.accesslevel = 1;
+		it->second.loaded = false;
 	}
 	g_game.resetCommandTag();
 	
@@ -241,7 +236,7 @@ bool Commands::exeCommand(Creature* creature, const std::string& cmd)
 
 	Player* player = creature->getPlayer();
 	//check access for this command
-	if(player && player->getAccessLevel() < it->second->accesslevel){
+	if(player && player->getAccessLevel() < it->second.accesslevel){
 		if(player->getAccessLevel() > 0){
 			player->sendTextMessage(MSG_STATUS_SMALL, "You can not execute this command.");
 		}
@@ -250,7 +245,7 @@ bool Commands::exeCommand(Creature* creature, const std::string& cmd)
 	}
 
 	//execute command
-	CommandFunc cfunc = it->second->f;
+	CommandFunc cfunc = it->second.f;
 	(this->*cfunc)(creature, str_command, str_param);
 	if(player)
 		player->sendTextMessage(MSG_STATUS_CONSOLE_RED, cmd.c_str());
