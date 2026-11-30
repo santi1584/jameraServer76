@@ -284,8 +284,11 @@ def read_item(reader, sprite_id):
 
 
 def read_map(reader, center):
+    if center.z > 15:
+        raise ProtocolError(f"invalid map floor {center.z}")
     tiles = {}
     creatures = {}
+    known_names = {}
     floors = range(7, -1, -1) if center.z <= 7 else range(center.z - 2, min(15, center.z + 2) + 1)
     skip = 0
     for z in floors:
@@ -295,20 +298,23 @@ def read_map(reader, center):
                 if skip:
                     skip -= 1
                     continue
-                pos = Position(x, y, z)
+                pos = Position(x & 0xFFFF, y & 0xFFFF, z)
                 stack = []
                 marker = reader.u16()
                 while marker < 0xFF00:
+                    if len(stack) == 10:
+                        raise ProtocolError(f"more than ten things at {pos}")
                     if marker in (0x61, 0x62):
                         if marker == 0x61:
                             removed = reader.u32()
-                            creatures.pop(removed, None)
+                            known_names.pop(removed, None)
                             creature_id, name = reader.u32(), reader.string()
+                            known_names[creature_id] = name
                         else:
                             creature_id = reader.u32()
-                            if creature_id not in creatures:
+                            if creature_id not in known_names:
                                 raise ProtocolError(f"unknown creature reference {creature_id}")
-                            name = creatures[creature_id].name
+                            name = known_names[creature_id]
                         health, direction = reader.u8(), reader.u8()
                         reader.skip(4 if reader.u8() else 2)  # outfit colors or item sprite
                         reader.skip(6)  # light, speed, skull, party shield
@@ -584,8 +590,12 @@ class GameConnection:
         inventory = {}
         while opcode in (0x78, 0x79):
             slot = reader.u8()
+            if not 1 <= slot <= 10 or slot in inventory:
+                raise ProtocolError(f"invalid initial inventory slot {slot}")
             inventory[slot] = read_item(reader, reader.u16()) if opcode == 0x78 else None
             opcode = reader.u8()
+        if len(inventory) != 10:
+            raise ProtocolError("incomplete initial inventory")
         if opcode != 0xA0:
             raise ProtocolError(f"expected player stats, got 0x{opcode:02x}")
         stats = PlayerStats(reader.u16(), reader.u16(), reader.u16(), reader.u32(),
