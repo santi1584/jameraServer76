@@ -20,6 +20,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#21, periodic saves](https://github.com/santi1584/jameraServer76/pull/21) | The default, `mapSaveFrequence = 0`, keeps house items on the periodic player-save interval. A positive value saves house items on a separate interval in minutes. A crash between saves can lose or duplicate an item moved between a house and a player. |
 | [#20, idle kick](https://github.com/santi1584/jameraServer76/pull/20) | An idle kick sends the player a message and closes the socket so the client can return to login. |
 | [#19, integration tests](https://github.com/santi1584/jameraServer76/pull/19) | The test runner creates a disposable Compose stack. Its optional `OTSERV_CONFIG_OVERRIDES` environment variable appends Lua assignments and defaults to empty. Continue to start the game with the ordinary dev Compose file. |
+| [#73, login-screen status](https://github.com/santi1584/jameraServer76/issues/73) | A gateway can poll the existing [count-only status request](protocol/status.md). No server option is required. |
 | [#18, database backups](https://github.com/santi1584/jameraServer76/pull/18) | Create `docker/backups/` with ownership matching `BACKUP_UID` and `BACKUP_GID` (both default to 1000). The new Compose service takes a daily dump and keeps `BACKUP_KEEP=7` by default. It replaces `DatabaseBackupAtSave`. See the [backup and restore instructions](../docker/README.md#backups). |
 
 Add an entry with each subsequent change, including the default for new options, the migration
