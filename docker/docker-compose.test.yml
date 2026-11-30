@@ -21,6 +21,7 @@ services:
     environment:
       MARIADB_ROOT_PASSWORD: dev-root-pass-not-for-prod
       MARIADB_DATABASE: ot_teste3
+      JAMERA_TEST_WORLD: ${JAMERA_TEST_WORLD:-full}
       MARIADB_USER: otserv
       MARIADB_PASSWORD: dev-otserv-pass-not-for-prod
     tmpfs:
@@ -28,6 +29,7 @@ services:
     volumes:
       - ../ot_teste3.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ../tests/integration/fixtures/test-characters.sql:/docker-entrypoint-initdb.d/02-test-characters.sql:ro
+      - ../tests/integration/fixtures/select-world.sh:/docker-entrypoint-initdb.d/03-select-world.sh:ro
     networks:
       otserv-test-net:
         # Static address for the same reason as in docker-compose.yml
@@ -60,6 +62,10 @@ services:
 
   otserv:
     platform: linux/amd64
+    entrypoint: ["/bin/bash", "/start-test-server.sh"]
+    volumes:
+      - ../tests/integration/fixtures/small-world:/test-world:ro
+      - ../tests/integration/fixtures/start-server.sh:/start-test-server.sh:ro
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -74,6 +80,7 @@ services:
       OTSERV_SQL_PASS: dev-otserv-pass-not-for-prod
       OTSERV_SQL_DB: ot_teste3
       OTSERV_CONFIG_OVERRIDES: ${OTSERV_CONFIG_OVERRIDES:-}
+      JAMERA_TEST_WORLD: ${JAMERA_TEST_WORLD:-full}
     ports:
       - "127.0.0.1:${JAMERA_TEST_PORT:?set JAMERA_TEST_PORT, e.g. 17171}:7171"
     networks:
