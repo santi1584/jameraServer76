@@ -7,6 +7,8 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#37, integration client](https://github.com/santi1584/jameraServer76/pull/37) | The test client reads the login map, inventory and player stats. No operator action is required. |
+| [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
 | [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
 | [#22, network replies](https://github.com/santi1584/jameraServer76/pull/22) | The server sends a task's output at the end of that task and enables TCP_NODELAY. Clients receive faster replies using the same protocol. |
