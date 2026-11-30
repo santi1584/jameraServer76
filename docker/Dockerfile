@@ -11,14 +11,15 @@
 # Build context is the *repo root* (set by docker-compose.yml `context: ..`)
 # so this Dockerfile can COPY directly from `source 7.6/`, `data/`, etc.
 # ============================================================================
-FROM ubuntu:18.04 AS builder
+ARG UBUNTU_IMAGE=ubuntu:18.04@sha256:152dc042452c496007f07ca9127571cb9c29697f42acbfad72324b2bb2e43c98
+FROM ${UBUNTU_IMAGE} AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Build toolchain + every library configure.ac demands (libpq, unixodbc, and
 # sqlite3 are all hard-required by the configure script even if we only end up
 # using MySQL at runtime — the configure errors out otherwise).
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     build-essential \
     autoconf \
     automake \
@@ -90,11 +91,11 @@ RUN ./configure \
 # docker-compose.yml). Network egress is also blocked at the compose level so
 # even if a Lua script tried to phone home, the syscall just fails.
 # ============================================================================
-FROM ubuntu:18.04 AS runtime
+FROM ${UBUNTU_IMAGE} AS runtime
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     libboost-system1.65.1 \
     libboost-thread1.65.1 \
     libboost-regex1.65.1 \
