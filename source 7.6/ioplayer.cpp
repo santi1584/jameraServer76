@@ -877,7 +877,7 @@ const PlayerGroup* IOPlayer::getPlayerGroup(uint32_t groupid)
 	PlayerGroupMap::const_iterator it = playerGroupMap.find(groupid);
 
 	if(it != playerGroupMap.end()){
-		return it->second;
+		return &it->second;
 	}
 	else{
 		Database* db = Database::instance();
@@ -887,18 +887,16 @@ const PlayerGroup* IOPlayer::getPlayerGroup(uint32_t groupid)
 		query << "SELECT * FROM `groups` WHERE `id`= " << groupid;
 
 		if((result = db->storeQuery(query.str()))){
-			PlayerGroup* group = new PlayerGroup;
+			PlayerGroup& group = playerGroupMap[groupid];
 
-			group->m_name = result->getDataString("name");
-			group->m_flags = result->getDataLong("flags");
-			group->m_access = result->getDataInt("access");
-			group->m_maxDepotItems = result->getDataInt("maxdepotitems");
-			group->m_maxVip = result->getDataInt("maxviplist");
-
-			playerGroupMap[groupid] = group;
+			group.m_name = result->getDataString("name");
+			group.m_flags = result->getDataLong("flags");
+			group.m_access = result->getDataInt("access");
+			group.m_maxDepotItems = result->getDataInt("maxdepotitems");
+			group.m_maxVip = result->getDataInt("maxviplist");
 
 			db->freeResult(result);
-			return group;
+			return &group;
 		}
 	}
 	return NULL;

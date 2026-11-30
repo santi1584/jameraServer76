@@ -87,6 +87,10 @@ ScriptEnviroment::~ScriptEnviroment()
 	}
 
 	m_areaMap.clear();
+	for(ConditionMap::iterator it = m_conditionMap.begin(); it != m_conditionMap.end(); ++it){
+		delete it->second;
+	}
+	m_conditionMap.clear();
 }
 
 void ScriptEnviroment::resetEnv()
@@ -4645,7 +4649,8 @@ int LuaScriptInterface::luaSetCombatCondition(lua_State *L)
 		return 1;
 	}
 
-	combat->setCondition(condition);
+	// Lua can mutate this template after attaching it, or attach it to several spells.
+	combat->setCondition(condition, false);
 
 	lua_pushnumber(L, LUA_NO_ERROR);
 	return 1;
