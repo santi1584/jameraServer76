@@ -40,3 +40,6 @@ INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, healt
 VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9501, 101, 10, 2148, 37, 0x0f25);
+
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9701, 'Shutdown Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
