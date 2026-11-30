@@ -459,6 +459,8 @@ public:
 	uint64_t getExperienceStage(uint32_t level);
 
 	GameState_t getGameState();
+	void reportSaveFailure() { if(gameState == GAME_STATE_SHUTDOWN) shutdownSaveFailed = true; }
+	bool failedShutdownSave() const { return shutdownSaveFailed; }
 	void setGameState(GameState_t newState);	
 	void callSave();
 	void callMapSave();
@@ -575,6 +577,7 @@ protected:
 	uint16_t lastPlayersRecord;
 
 	GameState_t gameState;
+	bool shutdownSaveFailed = false;
 	WorldType_t worldType;
 
     public:

@@ -30,7 +30,9 @@ def test_stopping_server_saves_online_player(connect, server_control, measuremen
         saved = tuple(map(int, server_control.sql(position_query).split()))
         assert saved == tuple(move.to_pos), f"SIG{signal} lost position: expected {move.to_pos}, found {saved}"
         assert result.stdout.strip() == "0", f"SIG{signal} exit: {result.stdout.strip()}"
-        assert "[Server Save]" in server_control.logs()
+        marker = "[Shutdown] Received signal " + ("15" if signal == "TERM" else "2")
+        _, separator, current_stop = server_control.logs().rpartition(marker)
+        assert separator and "[Server Save] Server has been saved" in current_stop
         measurements(f"SIG{signal} save and process exit: {elapsed:.3f} s")
     finally:
         compose("start", "otserv", env_overrides=environment)

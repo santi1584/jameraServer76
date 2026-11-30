@@ -117,10 +117,8 @@ GameState_t Game::getGameState()
 
 void Game::setGameState(GameState_t newState)
 {
-	//if(gameState == GAME_STATE_SHUTDOWN){
-		//Can't go back from this state.
-	//	return;
-	//}
+	if(gameState == GAME_STATE_SHUTDOWN)
+		return;
 
 	if(gameState != newState){
 		switch(newState){
@@ -138,6 +136,7 @@ void Game::setGameState(GameState_t newState)
 
 			case GAME_STATE_SHUTDOWN:
 			{
+				gameState = GAME_STATE_SHUTDOWN;
 				//kick all players that are still online
 				AutoList<Player>::listiterator it = Player::listPlayer.list.begin();
 				while(it != Player::listPlayer.list.end()){
@@ -226,16 +225,19 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
     //save map (houses and their items). The periodic save skips the items,
     //which are the expensive part, but still writes the house table so rent
     //paid above is not lost (and charged again) after a crash.
-    if(saveMap)
-        getMap()->saveMap();
-    else
-        getMap()->saveHouseInfo();
+    const bool savedHouses = saveMap ? getMap()->saveMap() : getMap()->saveHouseInfo();
     
     //save global storage 
-    ScriptEnviroment::saveGameState();
+    const bool savedStorage = ScriptEnviroment::saveGameState();
     
     //show message
-    std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;   
+    if(!savedHouses || !savedStorage){
+        reportSaveFailure();
+        std::cerr << "[Server Save] Failed to save " << (!savedHouses ? "houses " : "")
+                  << (!savedStorage ? "global storage" : "") << std::endl;
+    }else if(!shutdownSaveFailed){
+        std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+    }
          
     //next save
     uint32_t saveFrequence =  g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);

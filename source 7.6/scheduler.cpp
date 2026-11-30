@@ -201,8 +201,9 @@ void Scheduler::shutdown()
 
 	//this list should already be empty
 	while(!m_eventList.empty()){
-		delete m_eventList.top();
+		SchedulerTask* task = m_eventList.top();
 		m_eventList.pop();
+		delete task;
 	}
 	m_eventIds.clear();
 	m_eventLock.unlock();
