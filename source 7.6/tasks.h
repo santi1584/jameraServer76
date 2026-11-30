@@ -61,6 +61,7 @@ public:
 	void addTask(Task* task, bool push_front = false);
 	void stop();
 	void shutdown();
+	void join() { m_thread.join(); }
 	
 	static void dispatcherThread(void* p);
 
@@ -78,6 +79,7 @@ protected:
 	boost::condition_variable m_taskSignal;
 	
 	std::list<Task*> m_taskList;
+	boost::thread m_thread;
 	static DispatcherState m_threadState;
 };
 

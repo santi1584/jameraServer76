@@ -212,9 +212,20 @@ int main(int argc, char *argv[])
 #endif
 
 
+	boost::asio::io_service service;
 #if defined __WINDOWS__ || defined WIN32
 	//nothing yet
 #else
+	// Asio records signals during loading, then delivers them on the network
+	// loop after the world is ready. Save and logout run on the game thread.
+	boost::asio::signal_set stopSignals(service, SIGTERM, SIGINT);
+	stopSignals.async_wait([](const boost::system::error_code& error, int signal) {
+		if(!error){
+			std::cout << "[Shutdown] Received signal " << signal << std::endl;
+			Dispatcher::getDispatcher().addTask(createTask(
+				boost::bind(&Game::setGameState, &g_game, GAME_STATE_SHUTDOWN)));
+		}
+	});
 	// ignore sigpipe...
 	struct sigaction sigh;
 	sigh.sa_handler = SIG_IGN;
@@ -229,10 +240,14 @@ int main(int argc, char *argv[])
     
     int port = g_config.getNumber(ConfigManager::PORT);
 
-	Server server(INADDR_ANY, port);
+	Server server(service, INADDR_ANY, port);
 	std::cout << "[done]" << std::endl << ":: Tibia World RPG OldSchool Server Running..." << std::endl;
 	g_server = &server;
 	server.run();
+	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+		Scheduler::getScheduler().join();
+		Dispatcher::getDispatcher().join();
+	}
     
 #if defined __EXCEPTION_TRACER__
     mainExceptionHandler.RemoveHandler();

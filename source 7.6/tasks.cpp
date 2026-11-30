@@ -35,7 +35,7 @@ Dispatcher::Dispatcher()
 {
 	m_taskList.clear();
 	Dispatcher::m_threadState = Dispatcher::STATE_RUNNING;
-	boost::thread(boost::bind(&Dispatcher::dispatcherThread, (void*)NULL));
+	m_thread = boost::thread(boost::bind(&Dispatcher::dispatcherThread, (void*)NULL));
 }
 
 void Dispatcher::dispatcherThread(void* p)

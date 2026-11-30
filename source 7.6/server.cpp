@@ -27,8 +27,8 @@
 #include "connection.h"
 #include "outputmessage.h"
 
-Server::Server(uint32_t serverip, uint16_t port)
-: m_io_service()
+Server::Server(boost::asio::io_service& service, uint32_t serverip, uint16_t port)
+: m_io_service(service)
 {
 	m_isOpen = true;
 	m_acceptor = NULL;
@@ -122,14 +122,15 @@ void Server::onAccept(Connection* connection, const boost::system::error_code& e
 
 void Server::stop()
 {
-	m_isOpen = false;
 	OutputMessagePool::getInstance()->stop();
 	m_io_service.post(boost::bind(&Server::onStopServer, this));
 }
 
 void Server::onStopServer()
 {
+	m_isOpen = false;
 	closeListenSocekt();
-	//ConnectionManager::getInstance()->closeAll();
+	ConnectionManager::getInstance()->closeAll();
+	m_io_service.stop();
 }
 

@@ -32,7 +32,7 @@ Scheduler::Scheduler()
 {
 	m_lastEventId = 0;
 	Scheduler::m_threadState = STATE_RUNNING;
-	boost::thread(boost::bind(&Scheduler::schedulerThread, (void*)NULL));
+	m_thread = boost::thread(boost::bind(&Scheduler::schedulerThread, (void*)NULL));
 }
 
 void Scheduler::schedulerThread(void* p)
@@ -49,13 +49,15 @@ void Scheduler::schedulerThread(void* p)
 	// NOTE: second argument defer_lock is to prevent from immediate locking
 	boost::unique_lock<boost::mutex> eventLockUnique(getScheduler().m_eventLock, boost::defer_lock);
 
-	while(Scheduler::m_threadState != Scheduler::STATE_TERMINATED){
+	while(true){
 		SchedulerTask* task = NULL;
 		bool runTask = false;
 		bool ret = true;
 
 		// check if there are events waiting...
 		eventLockUnique.lock();
+		if(Scheduler::m_threadState == Scheduler::STATE_TERMINATED)
+			break;
 
 		if(getScheduler().m_eventList.empty()){
 			#ifdef __DEBUG_SCHEDULER__
@@ -199,8 +201,10 @@ void Scheduler::shutdown()
 
 	//this list should already be empty
 	while(!m_eventList.empty()){
+		delete m_eventList.top();
 		m_eventList.pop();
 	}
 	m_eventIds.clear();
 	m_eventLock.unlock();
+	m_eventSignal.notify_all();
 }

@@ -33,7 +33,7 @@ class Connection;
 class Server : boost::noncopyable
 {
 public:
-	Server(uint32_t serverip, uint16_t port);
+	Server(boost::asio::io_service& service, uint32_t serverip, uint16_t port);
 	~Server();
 
 	void run() { m_io_service.run(); }
@@ -49,7 +49,7 @@ private:
 	void openListenSocket();
 	void closeListenSocekt();
 
-	boost::asio::io_service m_io_service;
+	boost::asio::io_service& m_io_service;
 	boost::asio::ip::tcp::acceptor* m_acceptor;
 
 	uint32_t m_listenErrors;
