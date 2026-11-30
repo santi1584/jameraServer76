@@ -30,20 +30,22 @@ removed), then the server starts on `127.0.0.1:7171`.
 | `1`     | `1`      |
 
 Account 1 owns the god character **GOD Bruno**. It is seeded by the SQL
-dump, so no manual setup is needed. To reset the world to this state, run
-`docker compose down -v && docker compose up` from `docker/`.
+dump, so no manual setup is needed. On a disposable dev stack,
+`docker compose down -v && docker compose up` from `docker/` deletes the
+database volume and all saved progress, then recreates the seeded world.
+Use migrations to upgrade a database you want to keep.
 
 These credentials, and the database credentials in `config.lua` and
 `docker/docker-compose.yml`, are for local development only. Don't expose
 the server beyond `localhost`.
 
-## Customizing: `overrides/`
+## Editing the server
 
-Changes to the server go in `overrides/` as full-file copies, so the
-upstream `source 7.6/` and `data/` trees stay untouched. The Docker build
-lays `overrides/source/` and `overrides/data/` over them before compiling.
-See [`overrides/README.md`](overrides/README.md) for the workflow and
-`overrides/diff.sh` for a diff of everything customized.
+Edit C++ in `source 7.6/` and game data in `data/`. First check whether
+the same relative path exists under `overrides/source/` or `overrides/data/`.
+If it does, edit the overlay copy, since that is what Docker puts in the
+image. See the [overlay guide](overrides/README.md) and [repository
+conventions](AGENTS.md).
 
 ## Layout
 

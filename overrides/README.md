@@ -1,50 +1,23 @@
 # Overrides
 
-Customizations to the server live here as **full-file copies**, so the
-upstream trees (`source 7.6/` and `data/`) stay pristine. The Docker build
-overlays this folder on top of them right before compiling:
+This directory holds optional full-file overlays for Docker builds.
+For ordinary development, edit the maintained file in `source 7.6/` or
+`data/` directly. First check whether Docker already overlays that path.
 
-- `overrides/source/<path>` replaces `source 7.6/<path>` in the build
-- `overrides/data/<path>` replaces `data/<path>` in the image
+| Overlay path | File replaced during the build |
+| --- | --- |
+| `overrides/source/<path>` | `source 7.6/<path>` |
+| `overrides/data/<path>` | `data/<path>` |
 
-`ls -R overrides/` is therefore the complete list of everything customized,
-and deleting a file here fully reverts that customization on the next build.
+When an overlay exists, make the change in the overlay. For example, Docker
+ships `overrides/data/items/items.otb`. Editing only `data/items/items.otb`
+would leave the image with the old item definitions.
 
-## Workflow
+Run `./overrides/diff.sh` from the repository root to compare overlay files
+with their counterparts. Use `git diff` for edits to the maintained trees.
+The Docker build logs one line per overlay and then compiles the merged tree.
+A build outside Docker must apply any required overlays itself.
 
-1. Copy the file you want to change into the matching path here, creating
-   subdirectories as needed (git only tracks the top-level folders), e.g.:
-
-   ```
-   mkdir -p overrides/source
-   cp "source 7.6/player.h" overrides/source/player.h
-   ```
-
-2. Edit the copy in `overrides/`, never the original.
-3. Rebuild: `cd docker && ./build.sh`. The build log starts with one
-   `override(source): ...` / `override(data): ...` line per active override,
-   so every image documents what went into it.
-4. To revert an experiment, delete the override file and rebuild.
-
-## Seeing what you changed
-
-```
-./overrides/diff.sh
-```
-
-prints a unified diff of every override against its upstream counterpart —
-the full picture of your customizations in one command. It also flags
-overrides that are identical to upstream (dead weight you can delete) and
-files with no upstream counterpart (new files).
-
-## Rules and limitations
-
-- **Once a file is overridden, treat the upstream copy as read-only.** If you
-  edit the original of an overridden file, the override silently wins in the
-  build and your edit never ships. `diff.sh` makes such drift visible.
-- Granularity is whole files: you carry the entire file, not just your edit.
-- **Adding a brand-new `.cpp` file** also requires overriding
-  `source 7.6/Makefile.am` (the build only compiles files listed there).
-  New headers need no Makefile change.
-- The overlay happens in the Docker build only. If you build outside Docker,
-  the overrides are not applied.
+To try a local full-file replacement, place it at the matching overlay path
+and rebuild the image. Removing that overlay and rebuilding restores the base
+file. Add new C++ compilation units to the effective `Makefile.am`.
