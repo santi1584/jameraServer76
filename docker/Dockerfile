@@ -80,12 +80,13 @@ RUN case "$SANITIZE" in \
       1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all" ;; \
       *) echo "SANITIZE must be 0 or 1" >&2; exit 2 ;; \
     esac \
+ && cxxflags="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations" \
  && ./configure \
-    CXXFLAGS="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations $instrumentation" \
-    LDFLAGS="-pthread $instrumentation" \
+    CXXFLAGS="$cxxflags" \
+    LDFLAGS="-pthread" \
     --prefix=/opt/otserv \
     --enable-mysql \
-  && make -j"$(nproc)"
+  && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation" LDFLAGS="-pthread $instrumentation"
 
 # ============================================================================
 # Stage 2 — runtime
