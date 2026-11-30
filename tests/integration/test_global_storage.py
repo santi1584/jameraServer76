@@ -10,8 +10,13 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
         admin.wait_for(lambda frame: frame.contains_string(acknowledgement), 15)
 
     select_keys = "SELECT `key`, `value` FROM global_storage ORDER BY `key`"
+    loaded = server_control.sql(select_keys)
+    assert "760051\t19" in loaded.splitlines() and "760052\t-31" in loaded.splitlines()
+    server_control.sql("UPDATE global_storage SET value=27 WHERE `key`=760051")
     previous = server_control.sql(select_keys)
-    assert "760051\t19" in previous.splitlines() and "760052\t-31" in previous.splitlines()
+    assert previous != loaded
+    log_message = "injected test storage failure"
+    previous_errors = server_control.logs().count(log_message)
     server_control.sql("""
         CREATE TRIGGER reject_test_storage_write BEFORE INSERT ON global_storage
         FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected test storage failure'
@@ -24,7 +29,8 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
         command("/openserver", "Server is now open.")
     try:
         command("/closeserver", "Server is now closed.")
-        assert server_control.sql(select_keys) == previous
+        assert server_control.sql(select_keys) == loaded
     finally:
         command("/openserver", "Server is now open.")
     assert after_failure == previous
+    assert server_control.logs().count(log_message) > previous_errors
