@@ -47,6 +47,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Dump, prune and restore against throwaway MariaDB containers
         run: tests/test-db-backup.sh
+      - name: Upgrade and restore a seeded database
+        run: bash tests/test-migrations.sh
 
   integration-tests:
     name: End-to-end tests (${{ matrix.world }} world)
