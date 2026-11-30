@@ -264,6 +264,87 @@ class PlayerStats(NamedTuple):
     magic_percent: int
     soul: int
 
+    @classmethod
+    def read(cls, reader):
+        return cls(reader.u16(), reader.u16(), reader.u16(), reader.u32(),
+                   reader.u16(), reader.u8(), reader.u16(), reader.u16(),
+                   reader.u8(), reader.u8(), reader.u8())
+
+
+class OpenContainer(NamedTuple):
+    window: int
+    sprite_id: int
+    name: str
+    capacity: int
+    has_parent: bool
+    items: list[WireItem]
+
+
+class Speech(NamedTuple):
+    name: str
+    kind: int
+    position: Optional[Position]
+    channel: Optional[int]
+    text: str
+
+
+def interaction_updates(frame):
+    """Decode ordinary post-login actions from message boundaries."""
+    reader = Reader(frame.payload)
+    while reader.remaining():
+        opcode = reader.u8()
+        if opcode == 0x6E:
+            window, sprite, name = reader.u8(), reader.u16(), reader.string()
+            capacity, parent, size = reader.u8(), reader.u8(), reader.u8()
+            contents = [read_item(reader, reader.u16()) for _ in range(size)]
+            yield "container_open", OpenContainer(window, sprite, name, capacity, bool(parent), contents)
+        elif opcode == 0x6F:
+            yield "container_close", reader.u8()
+        elif opcode == 0x70:
+            yield "container_add", (reader.u8(), read_item(reader, reader.u16()))
+        elif opcode == 0x71:
+            yield "container_update", (reader.u8(), reader.u8(), read_item(reader, reader.u16()))
+        elif opcode == 0x72:
+            yield "container_remove", (reader.u8(), reader.u8())
+        elif opcode in (0x78, 0x79):
+            slot = reader.u8()
+            yield "inventory", (slot, read_item(reader, reader.u16()) if opcode == 0x78 else None)
+        elif opcode == 0xAA:
+            name, kind = reader.string(), reader.u8()
+            position = reader.position() if kind in (1, 2, 3, 0x10, 0x11) else None
+            channel = reader.u16() if kind in (5, 0x0A, 0x0C, 0x0E) else None
+            if kind == 6:
+                reader.u32()  # elapsed time on the rule violations channel
+            yield "speech", Speech(name, kind, position, channel, reader.string())
+        elif opcode == 0x83:
+            yield "effect", (reader.position(), reader.u8())
+        elif opcode == 0xA0:
+            yield "stats", PlayerStats.read(reader)
+        elif opcode == 0xA1:
+            yield "skills", [(reader.u8(), reader.u8()) for _ in range(7)]
+        elif opcode == 0xB4:
+            yield "text", (reader.u8(), reader.string())
+        elif opcode == 0x6D:
+            yield "move", (reader.position(), reader.u8(), reader.position())
+        elif opcode == 0x6B:
+            position, stack, thing = reader.position(), reader.u8(), reader.u16()
+            if thing == 0x63:
+                yield "turn", (position, stack, reader.u32(), reader.u8())
+            else:
+                yield "tile_update", (position, stack, read_item(reader, thing))
+        elif opcode == 0x6C:
+            yield "tile_remove", (reader.position(), reader.u8())
+        elif opcode == 0x1E:
+            yield "ping", None
+        elif opcode == 0x82:
+            yield "world_light", (reader.u8(), reader.u8())
+        elif opcode == 0x8D:
+            yield "creature_light", (reader.u32(), reader.u8(), reader.u8())
+        elif opcode == 0xA2:
+            yield "icons", reader.u8()
+        else:
+            raise ProtocolError(f"unsupported interaction opcode 0x{opcode:02x} at {reader.pos - 1}")
+
 
 @dataclass
 class InitialState:
@@ -520,6 +601,7 @@ class GameConnection:
     keepalive: bool = True
     keepalive_interval: float = 4.0
     _last_ping: float = 0.0
+    _pending_updates: list = field(default_factory=list)
 
     # -- connecting -------------------------------------------------------
 
@@ -598,9 +680,7 @@ class GameConnection:
             raise ProtocolError("incomplete initial inventory")
         if opcode != 0xA0:
             raise ProtocolError(f"expected player stats, got 0x{opcode:02x}")
-        stats = PlayerStats(reader.u16(), reader.u16(), reader.u16(), reader.u32(),
-                            reader.u16(), reader.u8(), reader.u16(), reader.u16(),
-                            reader.u8(), reader.u8(), reader.u8())
+        stats = PlayerStats.read(reader)
         if reader.u8() != 0xA1:
             raise ProtocolError("missing player skills after stats")
         skills = [(reader.u8(), reader.u8()) for _ in range(7)]
@@ -615,6 +695,28 @@ class GameConnection:
     def move(self, direction: Direction) -> float:
         """Send a single step (0x65-0x68). Returns the monotonic send time."""
         return self.send(bytes([Direction(direction).move_opcode]))
+
+    def use_item(self, position: Position, sprite_id: int, stack: int = 0, window: int = 0):
+        return self.send(b"\x82" + position.pack() + struct.pack("<HBB", sprite_id, stack, window))
+
+    def close_container(self, window: int):
+        return self.send(bytes((0x87, window)))
+
+    def say(self, text: str):
+        return self.send(b"\x96\x01" + encode_string(text))
+
+    def wait_update(self, kind, predicate=None, timeout=5.0):
+        """Return the matching update and retain other batched events for later assertions."""
+        deadline = time.monotonic() + timeout
+        while True:
+            for index, (event_kind, event) in enumerate(self._pending_updates):
+                if event_kind == kind and (predicate is None or predicate(event)):
+                    self._pending_updates.pop(index)
+                    return event
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"no {kind} update within {timeout}s")
+            self._pending_updates.extend(interaction_updates(self.recv_frame(remaining)))
 
     def turn(self, direction: Direction) -> float:
         """Send a turn (0x6F-0x72). Returns the monotonic send time."""
