@@ -21,10 +21,9 @@ protocol.cpp, outputmessage.h, protocollogin.cpp, protocol76.cpp):
   u16 y, u8 z.
 
 The server batches output: one server frame can hold several messages
-(opcodes) back to back. Decoding them all needs the item and creature
-tables, so this client does not try. It reads frames, timestamps them, and
-offers targeted searches for the messages the tests care about (the player's
-own move, a text message), anchored on values the test already knows.
+(opcodes) back to back. initial_state() decodes the initial map, inventory,
+stats and skills using the same items.otb as the server. Subsequent frames
+are timestamped, and movement helpers search for known positions and IDs.
 """
 
 from __future__ import annotations
@@ -35,6 +34,8 @@ import struct
 import time
 from dataclasses import dataclass, field
 from typing import Callable, List, NamedTuple, Optional
+
+from otb import item_widths
 
 CLIENT_VERSION = 761
 CLIENT_OS = 2  # Windows client
@@ -238,6 +239,179 @@ class Reader:
         self._take(n)
 
 
+class WireItem(NamedTuple):
+    sprite_id: int
+    subtype: Optional[int]
+
+
+class VisibleCreature(NamedTuple):
+    name: str
+    position: Position
+    health_percent: int
+    direction: int
+
+
+class PlayerStats(NamedTuple):
+    health: int
+    max_health: int
+    free_capacity: int
+    experience: int
+    level: int
+    level_percent: int
+    mana: int
+    max_mana: int
+    magic_level: int
+    magic_percent: int
+    soul: int
+
+    @classmethod
+    def read(cls, reader):
+        return cls(reader.u16(), reader.u16(), reader.u16(), reader.u32(),
+                   reader.u16(), reader.u8(), reader.u16(), reader.u16(),
+                   reader.u8(), reader.u8(), reader.u8())
+
+
+class OpenContainer(NamedTuple):
+    window: int
+    sprite_id: int
+    name: str
+    capacity: int
+    has_parent: bool
+    items: list[WireItem]
+
+
+class Speech(NamedTuple):
+    name: str
+    kind: int
+    position: Optional[Position]
+    channel: Optional[int]
+    text: str
+
+
+def interaction_updates(frame):
+    """Decode ordinary post-login actions from message boundaries."""
+    reader = Reader(frame.payload)
+    while reader.remaining():
+        opcode = reader.u8()
+        if opcode == 0x6E:
+            window, sprite, name = reader.u8(), reader.u16(), reader.string()
+            capacity, parent, size = reader.u8(), reader.u8(), reader.u8()
+            contents = [read_item(reader, reader.u16()) for _ in range(size)]
+            yield "container_open", OpenContainer(window, sprite, name, capacity, bool(parent), contents)
+        elif opcode == 0x6F:
+            yield "container_close", reader.u8()
+        elif opcode == 0x70:
+            yield "container_add", (reader.u8(), read_item(reader, reader.u16()))
+        elif opcode == 0x71:
+            yield "container_update", (reader.u8(), reader.u8(), read_item(reader, reader.u16()))
+        elif opcode == 0x72:
+            yield "container_remove", (reader.u8(), reader.u8())
+        elif opcode in (0x78, 0x79):
+            slot = reader.u8()
+            yield "inventory", (slot, read_item(reader, reader.u16()) if opcode == 0x78 else None)
+        elif opcode == 0xAA:
+            name, kind = reader.string(), reader.u8()
+            position = reader.position() if kind in (1, 2, 3, 0x10, 0x11) else None
+            channel = reader.u16() if kind in (5, 0x0A, 0x0C, 0x0E) else None
+            if kind == 6:
+                reader.u32()  # elapsed time on the rule violations channel
+            yield "speech", Speech(name, kind, position, channel, reader.string())
+        elif opcode == 0x83:
+            yield "effect", (reader.position(), reader.u8())
+        elif opcode == 0xA0:
+            yield "stats", PlayerStats.read(reader)
+        elif opcode == 0xA1:
+            yield "skills", [(reader.u8(), reader.u8()) for _ in range(7)]
+        elif opcode == 0xB4:
+            yield "text", (reader.u8(), reader.string())
+        elif opcode == 0x6D:
+            yield "move", (reader.position(), reader.u8(), reader.position())
+        elif opcode == 0x6B:
+            position, stack, thing = reader.position(), reader.u8(), reader.u16()
+            if thing == 0x63:
+                yield "turn", (position, stack, reader.u32(), reader.u8())
+            else:
+                yield "tile_update", (position, stack, read_item(reader, thing))
+        elif opcode == 0x6C:
+            yield "tile_remove", (reader.position(), reader.u8())
+        elif opcode == 0x1E:
+            yield "ping", None
+        elif opcode == 0x82:
+            yield "world_light", (reader.u8(), reader.u8())
+        elif opcode == 0x8D:
+            yield "creature_light", (reader.u32(), reader.u8(), reader.u8())
+        elif opcode == 0xA2:
+            yield "icons", reader.u8()
+        else:
+            raise ProtocolError(f"unsupported interaction opcode 0x{opcode:02x} at {reader.pos - 1}")
+
+
+@dataclass
+class InitialState:
+    # Tile stack order is significant. Integers identify creatures in the table.
+    tiles: dict[Position, list]
+    creatures: dict[int, VisibleCreature]
+    inventory: dict[int, Optional[WireItem]]
+    stats: PlayerStats
+    skills: list[tuple[int, int]]
+    effects: list[tuple[Position, int]]
+
+
+def read_item(reader, sprite_id):
+    widths = item_widths()
+    if sprite_id not in widths:
+        raise ProtocolError(f"unknown sprite {sprite_id} at offset {reader.pos - 2}")
+    return WireItem(sprite_id, reader.u8() if widths[sprite_id] else None)
+
+
+def read_map(reader, center):
+    if center.z > 15:
+        raise ProtocolError(f"invalid map floor {center.z}")
+    tiles = {}
+    creatures = {}
+    known_names = {}
+    floors = range(7, -1, -1) if center.z <= 7 else range(center.z - 2, min(15, center.z + 2) + 1)
+    skip = 0
+    for z in floors:
+        offset = center.z - z
+        for x in range(center.x - 8 + offset, center.x + 10 + offset):
+            for y in range(center.y - 6 + offset, center.y + 8 + offset):
+                if skip:
+                    skip -= 1
+                    continue
+                pos = Position(x & 0xFFFF, y & 0xFFFF, z)
+                stack = []
+                marker = reader.u16()
+                while marker < 0xFF00:
+                    if len(stack) == 10:
+                        raise ProtocolError(f"more than ten things at {pos}")
+                    if marker in (0x61, 0x62):
+                        if marker == 0x61:
+                            removed = reader.u32()
+                            known_names.pop(removed, None)
+                            creature_id, name = reader.u32(), reader.string()
+                            known_names[creature_id] = name
+                        else:
+                            creature_id = reader.u32()
+                            if creature_id not in known_names:
+                                raise ProtocolError(f"unknown creature reference {creature_id}")
+                            name = known_names[creature_id]
+                        health, direction = reader.u8(), reader.u8()
+                        reader.skip(4 if reader.u8() else 2)  # outfit colors or item sprite
+                        reader.skip(6)  # light, speed, skull, party shield
+                        creatures[creature_id] = VisibleCreature(name, pos, health, direction)
+                        stack.append(creature_id)
+                    else:
+                        stack.append(read_item(reader, marker))
+                    marker = reader.u16()
+                if stack:
+                    tiles[pos] = stack
+                skip = marker & 0xFF
+    if skip:
+        raise ProtocolError("empty tile run extends past the map description")
+    return tiles, creatures
+
+
 def find_self_move(payload: bytes, from_pos: Position):
     """Find a 0x6D move-creature message whose origin is `from_pos`.
 
@@ -427,6 +601,7 @@ class GameConnection:
     keepalive: bool = True
     keepalive_interval: float = 4.0
     _last_ping: float = 0.0
+    _pending_updates: list = field(default_factory=list)
 
     # -- connecting -------------------------------------------------------
 
@@ -453,7 +628,8 @@ class GameConnection:
                 frame = sock.recv_frame(timeout)
             except ConnectionClosed:
                 raise LoginError("server closed the connection (wrong account, password or character?)")
-            player_id, position = cls._parse_login_frame(frame)
+            reader = Reader(frame.payload)
+            player_id, position = cls._read_login_header(reader)
         except BaseException:
             sock.close()
             raise
@@ -462,8 +638,7 @@ class GameConnection:
         return conn
 
     @staticmethod
-    def _parse_login_frame(frame: Frame):
-        r = Reader(frame.payload)
+    def _read_login_header(r: Reader):
         op = r.u8()
         if op == OP_LOGIN_ERROR:
             raise LoginError(r.string())
@@ -484,6 +659,33 @@ class GameConnection:
             raise ProtocolError(f"expected map description (0x64), got 0x{op:02X}")
         return player_id, r.position()
 
+    def initial_state(self) -> InitialState:
+        """Decode the initial view through skills, independently of later moves."""
+        reader = Reader(self.login_frame.payload)
+        _, position = self._read_login_header(reader)
+        tiles, creatures = read_map(reader, position)
+        effects = []
+        opcode = reader.u8()
+        if opcode == 0x83:
+            effects.append((reader.position(), reader.u8()))
+            opcode = reader.u8()
+        inventory = {}
+        while opcode in (0x78, 0x79):
+            slot = reader.u8()
+            if not 1 <= slot <= 10 or slot in inventory:
+                raise ProtocolError(f"invalid initial inventory slot {slot}")
+            inventory[slot] = read_item(reader, reader.u16()) if opcode == 0x78 else None
+            opcode = reader.u8()
+        if len(inventory) != 10:
+            raise ProtocolError("incomplete initial inventory")
+        if opcode != 0xA0:
+            raise ProtocolError(f"expected player stats, got 0x{opcode:02x}")
+        stats = PlayerStats.read(reader)
+        if reader.u8() != 0xA1:
+            raise ProtocolError("missing player skills after stats")
+        skills = [(reader.u8(), reader.u8()) for _ in range(7)]
+        return InitialState(tiles, creatures, inventory, stats, skills, effects)
+
     # -- sending ----------------------------------------------------------
 
     def send(self, payload: bytes) -> float:
@@ -493,6 +695,28 @@ class GameConnection:
     def move(self, direction: Direction) -> float:
         """Send a single step (0x65-0x68). Returns the monotonic send time."""
         return self.send(bytes([Direction(direction).move_opcode]))
+
+    def use_item(self, position: Position, sprite_id: int, stack: int = 0, window: int = 0):
+        return self.send(b"\x82" + position.pack() + struct.pack("<HBB", sprite_id, stack, window))
+
+    def close_container(self, window: int):
+        return self.send(bytes((0x87, window)))
+
+    def say(self, text: str):
+        return self.send(b"\x96\x01" + encode_string(text))
+
+    def wait_update(self, kind, predicate=None, timeout=5.0):
+        """Return the matching update and retain other batched events for later assertions."""
+        deadline = time.monotonic() + timeout
+        while True:
+            for index, (event_kind, event) in enumerate(self._pending_updates):
+                if event_kind == kind and (predicate is None or predicate(event)):
+                    self._pending_updates.pop(index)
+                    return event
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError(f"no {kind} update within {timeout}s")
+            self._pending_updates.extend(interaction_updates(self.recv_frame(remaining)))
 
     def turn(self, direction: Direction) -> float:
         """Send a turn (0x6F-0x72). Returns the monotonic send time."""
