@@ -104,6 +104,7 @@ typedef std::map<Position, boost::shared_ptr<SpectatorVec> > SpectatorCache;
 
 struct Floor{
 	Floor();
+	~Floor();
 	Tile* tiles[FLOOR_SIZE][FLOOR_SIZE];
 };
 

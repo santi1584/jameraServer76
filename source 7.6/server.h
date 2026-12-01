@@ -43,6 +43,7 @@ public:
 private:
 	void onAccept(Connection* connection, const boost::system::error_code& error);
 	void onStopServer();
+	void waitForConnections();
 
 	void accept();
 
@@ -51,6 +52,8 @@ private:
 
 	boost::asio::io_service& m_io_service;
 	boost::asio::ip::tcp::acceptor* m_acceptor;
+	boost::asio::deadline_timer m_drainTimer;
+	Connection* m_pendingAccept;
 
 	uint32_t m_listenErrors;
 

@@ -1233,6 +1233,14 @@ Floor::Floor()
 	}
 }
 
+Floor::~Floor()
+{
+	for(unsigned int x = 0; x < FLOOR_SIZE; ++x){
+		for(unsigned int y = 0; y < FLOOR_SIZE; ++y)
+			delete tiles[x][y];
+	}
+}
+
 //**************** QTreeNode **********************
 QTreeNode::QTreeNode()
 {

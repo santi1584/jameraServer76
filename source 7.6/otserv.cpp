@@ -252,8 +252,11 @@ int main(int argc, char *argv[])
 	g_server = &server;
 	server.run();
 	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+		Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::finishShutdown, &g_game)));
 		Scheduler::getScheduler().join();
 		Dispatcher::getDispatcher().join();
+		// Item destructors can still consult the live Lua unique-item registry.
+		g_game.releaseMap();
 	}
     
 #if defined __EXCEPTION_TRACER__

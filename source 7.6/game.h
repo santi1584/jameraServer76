@@ -110,6 +110,7 @@ public:
   Game();
 	~Game();
 	void startPeriodicTasks();
+	void releaseMap();
 
 	/**
 	  * Load a map.
@@ -431,6 +432,7 @@ public:
 
 	void cleanup();
 	void shutdown();
+	void finishShutdown();
 	void FreeThing(Thing* thing);
 
 	bool canThrowObjectTo(const Position& fromPos, const Position& toPos, bool checkLineOfSight = true,

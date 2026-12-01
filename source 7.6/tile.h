@@ -84,20 +84,21 @@ public:
 
 	~Tile()
 	{
-#ifdef _DEBUG
-		delete ground;
+		if(ground){
+			ground->setParent(NULL);
+			ground->releaseThing2();
+		}
 
 		ItemVector::iterator it;
 		for(it = topItems.begin(); it != topItems.end(); ++it){
-			delete *it;
+			(*it)->setParent(NULL);
+			(*it)->releaseThing2();
 		}
-		topItems.clear();
 
 		for(it = downItems.begin(); it != downItems.end(); ++it){
-			delete *it;
+			(*it)->setParent(NULL);
+			(*it)->releaseThing2();
 		}
-		downItems.clear();
-#endif // _DEBUG
 	}
 
 	virtual int getThrowRange() const {return 0;};

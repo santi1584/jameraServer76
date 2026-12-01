@@ -104,9 +104,13 @@ void Game::startPeriodicTasks()
 
 Game::~Game()
 {
-	if(map){
-		delete map;
-	}
+	releaseMap();
+}
+
+void Game::releaseMap()
+{
+	delete map;
+	map = NULL;
 }
 
 void Game::setWorldType(WorldType_t type)
@@ -152,8 +156,6 @@ void Game::setGameState(GameState_t newState)
 
 				Dispatcher::getDispatcher().addTask(createTask(
 					boost::bind(&Game::shutdown, this)));
-				Scheduler::getScheduler().stop();
-				Dispatcher::getDispatcher().stop();
 				break;
 			}
 
@@ -4489,8 +4491,6 @@ void Game::shutdown()
 {
 	std::cout << "Shutting down server...";
 	
-	Scheduler::getScheduler().shutdown();
-	Dispatcher::getDispatcher().shutdown();
 	Spawns::getInstance()->clear();
 	g_bans.clearTemporaryBans();
 
@@ -4500,6 +4500,13 @@ void Game::shutdown()
 		g_server->stop();
 	}
 	std::cout << "[done]" << std::endl;
+}
+
+void Game::finishShutdown()
+{
+	Scheduler::getScheduler().shutdown();
+	Dispatcher::getDispatcher().shutdown();
+	cleanup();
 }
 
 void Game::cleanup()
