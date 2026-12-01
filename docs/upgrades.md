@@ -11,6 +11,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
+| [#47, stock reconnect](https://github.com/santi1584/jameraServer76/pull/47) | An authenticated game login can replace the existing character connection. Serialize reconnect attempts and rebuild the client view from the login response. No new setting or wire message is required. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
 | [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
