@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.4
+# syntax=docker/dockerfile:1.9.0@sha256:fe40cf4e92cd0c467be2cfc30657a680ae2398318afd50b0c80585784c604f28
 
 # ============================================================================
 # Stage 1 — builder
@@ -12,7 +12,23 @@
 # so this Dockerfile can COPY directly from `source 7.6/`, `data/`, etc.
 # ============================================================================
 ARG UBUNTU_IMAGE=ubuntu:18.04@sha256:152dc042452c496007f07ca9127571cb9c29697f42acbfad72324b2bb2e43c98
-FROM ${UBUNTU_IMAGE} AS builder
+ARG RUST_ROUTE=0
+ARG RUST_IMAGE=rust:1.85.1-slim-bookworm@sha256:9f841bbe9e7d8e37ceb96ed907265a3a0df7f44e3737d0b100e7907a679acb36
+
+# BuildKit visits these stages only for RUST_ROUTE=1. A local checkout may
+# replace the named route-source context when testing an upstream change.
+FROM scratch AS route-source
+ARG ROUTE_REV=9cc63b45bce43c7d9e9665058fa2db327f2b37b8
+ADD https://github.com/davideluque/otserver-rust.git#${ROUTE_REV} /
+
+FROM ${RUST_IMAGE} AS route-library
+WORKDIR /route
+COPY --from=route-source / ./
+RUN cargo build --locked --release -p otserver-ffi \
+ && mkdir -p /sdk \
+ && cp include/otserver.h target/release/libotserver_ffi.a /sdk/
+
+FROM ${UBUNTU_IMAGE} AS toolchain
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -35,6 +51,14 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     unixodbc-dev \
   && rm -rf /var/lib/apt/lists/*
 
+FROM toolchain AS route-0
+
+FROM toolchain AS route-1
+COPY --from=route-library /sdk/ /opt/route/
+ENV ROUTE_CPPFLAGS="-DOTSERV_RUST_ROUTE -I/opt/route" \
+    ROUTE_LIBS="/opt/route/libotserver_ffi.a -lpthread -ldl -lm"
+
+FROM route-${RUST_ROUTE} AS builder
 WORKDIR /src
 
 # Copy the whole repo in. We rename the "source 7.6" directory (which has an
@@ -83,7 +107,7 @@ RUN case "$SANITIZE" in \
     esac \
  && cxxflags="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations" \
  && ./configure \
-    CXXFLAGS="$cxxflags" \
+    CPPFLAGS="${ROUTE_CPPFLAGS:-}" LIBS="${ROUTE_LIBS:-}" CXXFLAGS="$cxxflags" \
     LDFLAGS="-pthread" \
     --prefix=/opt/otserv \
     --enable-mysql \
@@ -93,6 +117,17 @@ RUN case "$SANITIZE" in \
 # Exercise actual deferred commit rejection before packaging the runtime.
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
       -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
+
+# CI relinks the real entry point against a deliberately incompatible header.
+# This stage is outside the runtime image dependency graph.
+FROM builder AS route-abi-mismatch
+RUN test -f /opt/route/libotserver_ffi.a \
+ && mkdir -p /tmp/mismatch \
+ && sed 's/^#define OTSERVER_ABI_VERSION 1$/#define OTSERVER_ABI_VERSION 2/' /opt/route/otserver.h > /tmp/mismatch/otserver.h \
+ && touch otserv.cpp \
+ && make -j"$(nproc)" CPPFLAGS="-I/tmp/mismatch $ROUTE_CPPFLAGS" otserv \
+ && if ./otserv --help > /tmp/mismatch/log 2>&1; then cat /tmp/mismatch/log; exit 1; fi \
+ && grep -Fx '[Route shadow] ABI mismatch: expected 2, library returned 1' /tmp/mismatch/log
 
 # ============================================================================
 # Stage 2 — runtime
