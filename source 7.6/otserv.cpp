@@ -27,6 +27,7 @@
 #include <sstream>
 #include <fstream>
 
+#include <boost/io/ios_state.hpp>
 #include <boost/thread.hpp>
 #include <boost/asio.hpp>
 #include <stdlib.h>
@@ -136,6 +137,9 @@ int main(int argc, char *argv[])
 
 	boost::shared_ptr<std::ofstream> logfile;
 	boost::shared_ptr<std::ofstream> errfile;
+	// Restore both streams before either destination file is destroyed.
+	boost::io::ios_rdbuf_saver restoreOutput(std::cout);
+	boost::io::ios_rdbuf_saver restoreErrors(std::cerr);
 	if(g_command_opts.logfile != ""){
 		logfile.reset(new std::ofstream(g_command_opts.logfile.c_str(),
 			(g_command_opts.truncate_log? std::ios::trunc : std::ios::app) | std::ios::out)

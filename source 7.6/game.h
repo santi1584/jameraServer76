@@ -521,7 +521,7 @@ public:
 	bool cancelRuleViolation(Player* player);
 	bool closeRuleViolation(Player* player);
 
-	void doDeathDelay(Creature* creature);
+	void doDeathDelay(uint32_t creatureId);
 	void loadPlayersRecord();
 
 protected:

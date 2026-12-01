@@ -3881,7 +3881,7 @@ void Game::checkCreatures()
 		else if(!creature->isDying){
 			creature->isDying = true;
 			uint16_t dd = random_range(150, 400);
-			Scheduler::getScheduler().addEvent(createSchedulerTask(dd, boost::bind(&Game::doDeathDelay, this, creature)));
+			Scheduler::getScheduler().addEvent(createSchedulerTask(dd, boost::bind(&Game::doDeathDelay, this, creature->getID())));
 		}
 	}
 	cleanup();
@@ -4614,8 +4614,9 @@ void Game::loadPlayersRecord()
 }
 
 
-void Game::doDeathDelay(Creature* creature)
+void Game::doDeathDelay(uint32_t creatureId)
 {
+    Creature* creature = getCreatureByID(creatureId);
     if (!creature || creature->isRemoved())
         return;
                
