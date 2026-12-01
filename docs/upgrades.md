@@ -13,6 +13,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#47, stock reconnect](https://github.com/santi1584/jameraServer76/pull/47) | An authenticated game login can replace the existing character connection. Serialize reconnect attempts and rebuild the client view from the login response. No new setting or wire message is required. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
+| [Held-walk test route](https://github.com/santi1584/jameraServer76/issues/121) | The walking test character starts away from moving NPCs. Existing gameplay and maps are unchanged. |
 | [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
@@ -25,6 +26,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#55, container shutdown](https://github.com/santi1584/jameraServer76/pull/55) | Use an ordinary Compose stop and allow the two-minute grace period for the final save. Verify a successful exit before rebuilding. Forced termination can still discard progress. |
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
 | [#96, duplicate CI runs](https://github.com/santi1584/jameraServer76/pull/96) | CI checks an identical branch and PR tree once when the matching PR suite already exists. No operator action is required. |
+| [Pinned CI builder](https://github.com/santi1584/jameraServer76/issues/60) | CI retries a transient BuildKit image pull up to three times. No operator action is required. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
 | [#49, sanitizer checks](https://github.com/santi1584/jameraServer76/pull/49) | The instrumented image is for testing. Ordinary builds keep the existing command set, saved field layout and network wire format. No operator action is required. |
 | [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
@@ -44,3 +46,4 @@ Add an entry with each subsequent change, including the default for new options,
 path for existing volumes, and any action needed by a stock or web client.
 
 - Periodic save logs report refused player or map writes and still schedule the next save. A successful neighboring player save is retained.
+Starting at the exact daily save-warning second now schedules the warning on the next server tick. The configured save hour and countdown are preserved. [#139](https://github.com/santi1584/jameraServer76/issues/139)
