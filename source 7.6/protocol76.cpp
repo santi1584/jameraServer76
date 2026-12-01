@@ -453,6 +453,7 @@ bool Protocol76::parseFirstPacket(NetworkMessage& msg)
 	uint32_t accnumber = msg.GetU32();
 	const std::string name = msg.GetString();
 	const std::string password = msg.GetString();
+	m_requestedCapabilities = msg.getMessageLength() - msg.getReadPos() == 4 && msg.GetRaw() == "J76\x01";
 	
 	if(version < CLIENT_VERSION_MIN || version > CLIENT_VERSION_MAX){
 		disconnectClient(0x0A, STRING_CLIENT_VERSION);
@@ -2167,6 +2168,14 @@ void Protocol76::sendAddCreature(const Creature* creature, bool isLogin)
 
 				AddPlayerStats(msg);
 				AddPlayerSkills(msg);
+
+				if(m_requestedCapabilities && g_config.getBool(ConfigManager::PROTOCOL_CAPABILITIES)){
+					uint32_t features = g_config.getBool(ConfigManager::NPC_SHOP_WINDOW) ? 1u : 0u;
+					msg->AddByte(0xE9);
+					msg->AddByte(1); // capabilities version
+					msg->AddU16(sizeof(features));
+					msg->AddU32(features);
+				}
 
 				//gameworld light-settings
 				LightInfo lightInfo;

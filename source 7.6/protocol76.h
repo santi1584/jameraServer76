@@ -330,6 +330,7 @@ private:
 
 	bool m_debugAssertSent;
 	bool m_acceptPackets;
+	bool m_requestedCapabilities = false;
 };
 
 #endif

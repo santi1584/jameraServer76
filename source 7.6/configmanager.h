@@ -143,6 +143,8 @@ public:
 		CLEAN_CORPSES_SAVE,
 		SPELLS_ORANGE,
 		FREE_PREMIUM,
+		PROTOCOL_CAPABILITIES,
+		NPC_SHOP_WINDOW,
 		LAST_BOOL_CONFIG /* this must be the last one */
 };
 
