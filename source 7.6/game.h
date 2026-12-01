@@ -109,6 +109,7 @@ class Game
 public:
   Game();
 	~Game();
+	void startPeriodicTasks();
 
 	/**
 	  * Load a map.
