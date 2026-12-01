@@ -92,7 +92,7 @@ RUN case "$SANITIZE" in \
 
 # Preserve operator-selected output streams for all lifecycle records.
 RUN c++ -std=c++14 -UNDEBUG -ffunction-sections -fdata-sections -Wl,--gc-sections -pthread -I. $(pkg-config --cflags libxml-2.0) \
-      /src/jamera/tests/test-lifecycle-log.cpp logger.cpp -o /tmp/test-lifecycle-log && /tmp/test-lifecycle-log
+      /src/jamera/tests/test-lifecycle-log.cpp logger.cpp -lboost_date_time -o /tmp/test-lifecycle-log && /tmp/test-lifecycle-log
 
 # Exercise actual deferred commit rejection before packaging the runtime.
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
