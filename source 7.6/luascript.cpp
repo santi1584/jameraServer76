@@ -2507,6 +2507,12 @@ int LuaScriptInterface::luaDoPlayerAddSkillTry(lua_State *L)
 	uint32_t skillid = popNumber(L);
 	uint32_t cid = popNumber(L);
 
+	if(skillid > SKILL_LAST){
+		reportErrorFunc("No valid skillId");
+		lua_pushnumber(L, LUA_ERROR);
+		return 1;
+	}
+
 	ScriptEnviroment* env = getScriptEnv();
 
 	Player* player = env->getPlayerByUID(cid);
