@@ -196,6 +196,7 @@ public:
 	* items inside the houses. Cheap: one row per house.
 	*/
 	bool saveHouseInfo();
+	void addLoadedItem(Tile* tile, Item* item);
 
 	/**
 	* Get a single tile.
@@ -300,6 +301,7 @@ protected:
 	void clearSpectatorCache();
 
 	// Root node of the quad tree
+	std::vector<Item*> extraMapGrounds;
 	QTreeNode root;
 	
 	struct RefreshBlock_t{

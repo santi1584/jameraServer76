@@ -57,7 +57,19 @@ Map::Map()
 
 Map::~Map()
 {
-	//
+	for(std::vector<Item*>::iterator it = extraMapGrounds.begin(); it != extraMapGrounds.end(); ++it)
+		(*it)->releaseThing2();
+}
+
+void Map::addLoadedItem(Tile* tile, Item* item)
+{
+	tile->__internalAddThing(item);
+	// A tile exposes only its first ground. Retain the loader reference
+	// for any additional ground, which may have a script ID or decay timer.
+	if(item->isGroundTile() && tile->ground != item)
+		extraMapGrounds.push_back(item);
+	item->__startDecaying();
+	item->loadedOnMap = true;
 }
 
 bool Map::loadMap(const std::string& identifier, const std::string& type)
