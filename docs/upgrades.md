@@ -12,6 +12,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
+| [Held-walk test route](https://github.com/santi1584/jameraServer76/issues/121) | The walking test character starts away from moving NPCs. Existing gameplay and maps are unchanged. |
 | [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
@@ -36,6 +37,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#20, idle kick](https://github.com/santi1584/jameraServer76/pull/20) | An idle kick sends the player a message and closes the socket so the client can return to login. |
 | [#63, carried-item lookup](https://github.com/santi1584/jameraServer76/issues/63) | A bound apple can use the existing carried-item source with its backpack closed. See the [stock payload](protocol/carried-item.md). No server option is required. |
 | [#19, integration tests](https://github.com/santi1584/jameraServer76/pull/19) | The test runner creates a disposable Compose stack. Its optional `OTSERV_CONFIG_OVERRIDES` environment variable appends Lua assignments and defaults to empty. Continue to start the game with the ordinary dev Compose file. |
+| [#73, login-screen status](https://github.com/santi1584/jameraServer76/issues/73) | A gateway can poll the existing [count-only status request](protocol/status.md). No server option is required. |
 | [#18, database backups](https://github.com/santi1584/jameraServer76/pull/18) | Create `docker/backups/` with ownership matching `BACKUP_UID` and `BACKUP_GID` (both default to 1000). The new Compose service takes a daily dump and keeps `BACKUP_KEEP=7` by default. It replaces `DatabaseBackupAtSave`. See the [backup and restore instructions](../docker/README.md#backups). |
 
 Add an entry with each subsequent change, including the default for new options, the migration
