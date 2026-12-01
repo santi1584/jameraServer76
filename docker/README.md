@@ -230,3 +230,28 @@ flag warnings as errors in stricter modes. The Dockerfile already passes
 `-fpermissive -Wno-deprecated-declarations` to soften that. If you hit a
 new failure, run `./build.sh` so the full output is captured to
 `build.log`.
+
+## Optional Rust route library
+
+The normal build uses the C++ pathfinder. To link and check the versioned Rust
+interface, use the following commands from the repository root with the usual
+database volume in place.
+
+```sh
+docker compose -f docker/docker-compose.yml build --build-arg RUST_ROUTE=1 otserv
+docker compose -f docker/docker-compose.yml up -d --no-build
+```
+
+The build pins the head of upstream PR 1 at
+`9cc63b45bce43c7d9e9665058fa2db327f2b37b8`. Startup prints the verified ABI
+and exits before opening a database connection on mismatch. The current build
+step enables ABI verification only. Gameplay continues to use the C++ result.
+
+For development, substitute a local upstream checkout with the same workspace
+layout. This command uses the host architecture. Set `--platform linux/amd64`
+when building for the amd64 Compose service on a different architecture.
+
+```sh
+docker buildx build --build-context route-source=../otserver-rust \
+  --build-arg RUST_ROUTE=1 --load -t jamera-route-local -f docker/Dockerfile .
+```
