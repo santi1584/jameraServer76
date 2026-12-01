@@ -4,10 +4,11 @@ import json
 import os
 import subprocess
 import sys
+import time
 from urllib.parse import urlencode
 
 
-def covered_by_pull_request(repository, branch, head, api):
+def covered_by_pull_request(repository, branch, head, api, wait=None):
     owner = repository.split("/")[0]
     pulls = api("pulls", state="open", head=f"{owner}:{branch}")
     for pr in pulls:
@@ -33,10 +34,16 @@ def covered_by_pull_request(repository, branch, head, api):
                 continue
             # The REST run's PR base is live metadata and can change after
             # execution. The job name is evaluated from that event's own SHA.
-            jobs = api(f"actions/runs/{run['id']}/jobs", per_page=100)
-            if any(job["name"] == f"CI integration commit {merge}"
-                   and job["conclusion"] == "success" for job in jobs["jobs"]):
-                return True
+            for attempt in range(5):
+                jobs = api(f"actions/runs/{run['id']}/jobs", per_page=100)["jobs"]
+                matching = [job for job in jobs if job["name"] == f"CI integration commit {merge}"]
+                if any(job["conclusion"] == "success" for job in matching):
+                    return True
+                if (not active or not wait or attempt == 4 or
+                    any(job["conclusion"] for job in matching) or
+                    any(job["name"].startswith("CI integration commit ") for job in jobs if job not in matching)):
+                    break
+                wait(3)
     return False
 
 
@@ -51,7 +58,7 @@ def main():
         return json.loads(reply.stdout)
 
     try:
-        covered = covered_by_pull_request(repository, os.environ["GITHUB_REF_NAME"], os.environ["GITHUB_SHA"], api)
+        covered = covered_by_pull_request(repository, os.environ["GITHUB_REF_NAME"], os.environ["GITHUB_SHA"], api, time.sleep)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         print(f"CI coverage lookup unavailable ({type(error).__name__}). Running all push checks.", file=sys.stderr)
         covered = False
