@@ -48,10 +48,9 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(connect, server_
     original = server_control.sql("SELECT * FROM global_storage ORDER BY `key`")
     assert original
     compose("stop", "otserv", env_overrides=env)
-    previous_logs = server_control.logs()
     server_control.sql("RENAME TABLE global_storage TO test_previous_global_storage")
     try:
-        compose("start", "otserv", env_overrides=env)
+        compose("up", "-d", "--no-deps", "--no-build", "--force-recreate", "otserv", env_overrides=env)
         cid = compose("ps", "-aq", "otserv", env_overrides=env, capture=True).strip()
         deadline = time.monotonic() + STARTUP_TIMEOUT
         while time.monotonic() < deadline:
@@ -68,7 +67,7 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(connect, server_
         else:
             raise AssertionError("world did not exit after a global-storage read error")
         assert int(subprocess.check_output(["docker", "wait", cid], text=True)) != 0
-        new_logs = server_control.logs().removeprefix(previous_logs)
+        new_logs = server_control.logs()
         assert "Unable to load global script storage" in new_logs
         assert "[Server Save]" not in new_logs
         assert "DELETE FROM `global_storage`" not in new_logs

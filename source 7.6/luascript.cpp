@@ -164,15 +164,17 @@ bool ScriptEnviroment::loadGameState()
         return false;
     }
     
+    uint32_t loaded = 0;
     do{
         int32_t key = result->getDataInt("key");
         int32_t value = result->getDataInt("value");
         
         m_globalStorageMap[key] = value;
+        ++loaded;
     }while(result->next());
     
     db->freeResult(result);
-    return true;
+    return loaded == count;
 }
 
 bool ScriptEnviroment::setCallbackId(int32_t callbackId, LuaScriptInterface* scriptInterface)
