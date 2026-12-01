@@ -51,6 +51,7 @@ enum eLogType {
 class Logger {
 public:
 	~Logger();
+	static void writeConsole(eLogType type, const std::string& message);
 	static Logger* getInstance(){
 		static Logger instance;
 		return &instance;

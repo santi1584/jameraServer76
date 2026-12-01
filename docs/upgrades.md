@@ -44,3 +44,5 @@ Add an entry with each subsequent change, including the default for new options,
 path for existing volumes, and any action needed by a stock or web client.
 
 - Periodic save logs report refused player or map writes and still schedule the next save. A successful neighboring player save is retained.
+
+- Startup, periodic save and graceful shutdown outcomes in container output include a UTC timestamp and severity. Existing save duration text can still be matched.

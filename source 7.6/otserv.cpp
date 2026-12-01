@@ -37,6 +37,7 @@
 #include "server.h"
 
 #include "game.h"
+#include "logger.h"
 #include "status.h"
 #include "monsters.h"
 #include "ioplayer.h"
@@ -245,14 +246,15 @@ int main(int argc, char *argv[])
 	boost::asio::signal_set stopSignals(service, SIGTERM, SIGINT);
 	stopSignals.async_wait([](const boost::system::error_code& error, int signal) {
 		if(!error){
-			std::cout << "[Shutdown] Received signal " << signal << std::endl;
+			Logger::writeConsole(LOGTYPE_EVENT, "[Shutdown] Received signal " + std::to_string(signal));
 			Dispatcher::getDispatcher().addTask(createTask(
 				boost::bind(&Game::beginShutdown, &g_game, false)));
 		}
 	});
 #endif
 	Server server(service, INADDR_ANY, port);
-	std::cout << "[done]" << std::endl << ":: Tibia World RPG OldSchool Server Running..." << std::endl;
+	std::cout << "[done]" << std::endl;
+	Logger::writeConsole(LOGTYPE_EVENT, ":: Tibia World RPG OldSchool Server Running...");
 	g_server = &server;
 	server.run();
 	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){

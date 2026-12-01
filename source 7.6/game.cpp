@@ -38,6 +38,7 @@
 #include "monster.h"
 #include "npc.h"
 #include "game.h"
+#include "logger.h"
 #include "tile.h"
 #include "house.h"
 #include "actions.h"
@@ -201,9 +202,10 @@ void Game::callMapSave()
 
     uint64_t start = OTSYS_TIME();
     if(getMap()->saveMap())
-        std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+        Logger::writeConsole(LOGTYPE_EVENT, "[Map Save] Map has been saved in " +
+                             std::to_string(OTSYS_TIME() - start) + " ms.");
     else
-        std::cerr << "[Map Save] Failed to save map" << std::endl;
+        Logger::writeConsole(LOGTYPE_ERROR, "[Map Save] Failed to save map");
 
     uint32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
     if(mapSaveFrequence > 0){
@@ -263,13 +265,18 @@ void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
     //show message
     if(failedPlayers || !savedHouses || !savedStorage){
         reportSaveFailure();
-        std::cerr << "[Server Save] Failed to save ";
+        std::ostringstream failure;
+        failure << "[Server Save] Failed to save ";
         if(failedPlayers)
-            std::cerr << "players (" << failedPlayers << ") ";
-        std::cerr << (!savedHouses ? "houses " : "")
-                  << (!savedStorage ? "global storage" : "") << std::endl;
+            failure << "players (" << failedPlayers << ") ";
+        if(!savedHouses)
+            failure << "houses ";
+        if(!savedStorage)
+            failure << "global storage";
+        Logger::writeConsole(LOGTYPE_ERROR, failure.str());
     }else if(!shutdownSaveFailed){
-        std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+        Logger::writeConsole(LOGTYPE_EVENT, "[Server Save] Server has been saved in " +
+                             std::to_string(OTSYS_TIME() - start) + " ms.");
     }
          
 
@@ -4514,7 +4521,7 @@ void Game::resetCommandTag()
 
 void Game::shutdown()
 {
-	std::cout << "Shutting down server...";
+	Logger::writeConsole(LOGTYPE_EVENT, "Shutting down server...");
 	
 	g_bans.clearTemporaryBans();
 
@@ -4523,7 +4530,7 @@ void Game::shutdown()
 	if(g_server){
 		g_server->stop();
 	}
-	std::cout << "[done]" << std::endl;
+	Logger::writeConsole(LOGTYPE_EVENT, "[Shutdown] Network stopped [done]");
 }
 
 void Game::finishShutdown()

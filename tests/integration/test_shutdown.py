@@ -1,4 +1,6 @@
 import os
+import re
+from datetime import datetime, timezone
 import subprocess
 import time
 
@@ -6,6 +8,14 @@ import pytest
 
 from conftest import HOST, PORT, STARTUP_TIMEOUT, wait_until_ready
 from test_walk import step_somewhere
+
+
+def lifecycle_time(logs, level, message):
+    timestamp = r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"
+    pattern = rf"(?:^|\|\s*){timestamp} \[{level}\] {re.escape(message)}"
+    matches = re.findall(pattern, logs, flags=re.MULTILINE)
+    assert len(matches) == 1, f"expected one timestamped {level} line for {message!r}, got {len(matches)}"
+    return datetime.strptime(matches[0], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize("signal", ["TERM", "INT"])
@@ -55,8 +65,16 @@ def test_stopping_server_saves_online_player(connect, server_control, measuremen
             assert amount.split() == ["9701", "7", "0"], "OS shutdown ran a new rent/eviction cycle"
 
         marker = "[Shutdown] Received signal " + ("15" if signal == "TERM" else "2")
-        _, separator, current_stop = server_control.logs().rpartition(marker)
+        logs = server_control.logs().rsplit(":: Starting Server...", 1)[-1]
+        _, separator, current_stop = logs.rpartition(marker)
         assert separator and "[Server Save] Server has been saved" in current_stop
+        moments = [
+            lifecycle_time(logs, "INFO", ":: Tibia World RPG OldSchool Server Running..."),
+            lifecycle_time(logs, "INFO", marker),
+            lifecycle_time(logs, "INFO", "[Server Save] Server has been saved in"),
+            lifecycle_time(logs, "INFO", "Shutting down server..."),
+        ]
+        assert moments == sorted(moments)
         measurements(f"SIG{signal} save and process exit: {elapsed:.3f} s")
     finally:
         compose("start", "otserv", env_overrides=environment)
@@ -81,7 +99,9 @@ def test_shutdown_reports_rejected_house_save(server_control):
                                     timeout=60, check=True)
             assert result.stdout.strip() == "1"
             assert server_control.sql("SELECT paid FROM houses WHERE id=970001") == "17"
-            assert "[Server Save] Failed to save houses" in server_control.logs()
+            logs = server_control.logs()
+            assert "[Server Save] Failed to save houses" in logs
+            lifecycle_time(logs, "ERROR", "[Server Save] Failed to save houses")
         finally:
             server_control.sql("DROP TRIGGER reject_test_house_delete")
     finally:
