@@ -737,7 +737,7 @@ void Combat::CombatFunc(Creature* caster, const Position& pos,
 		bool bContinue = true;
 
 		if(canDoCombat(caster, *it, params.isAggressive) == RET_NOERROR){
-			for(CreatureVector::iterator cit = (*it)->creatures.begin(); bContinue && cit != (*it)->creatures.end(); ++cit){
+			for(CreatureVector::const_iterator cit = (*it)->getCreatures().begin(); bContinue && cit != (*it)->getCreatures().end(); ++cit){
 				if(params.targetCasterOrTopMost){
 					if(caster && caster->getTile() == (*it)){
 						if(*cit == caster){

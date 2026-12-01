@@ -1089,7 +1089,7 @@ bool Commands::goUp(Creature* creature, const std::string &cmd, const std::strin
     Position newPos = creature->getPosition();
 	newPos.z--;
 	Tile* tile = g_game.getTile(newPos.x, newPos.y, newPos.z);
-	if(tile && tile->creatures.size() != 0){
+	if(tile && tile->getCreatures().size() != 0){
 		newPos.x++;
     }
 
@@ -1107,7 +1107,7 @@ bool Commands::goDown(Creature* creature, const std::string &cmd, const std::str
     Position newPos = creature->getPosition();
 	newPos.z++;
 	Tile* tile = g_game.getTile(newPos.x, newPos.y, newPos.z);		
-	if(tile && tile->creatures.size() != 0){
+	if(tile && tile->getCreatures().size() != 0){
 		newPos.x++;
     }
     
