@@ -56,6 +56,9 @@ def test_stopped_early_inputs_do_not_extend_item_use(connect, measurements):
                  f"ordinary={[round(t*1000) for t in timings[False]]}, "
                  f"two early inputs={[round(t*1000) for t in timings[True]]}, "
                  f"extra median={1000*extra:.1f}")
+    # The stock ground on this route imposes an ordinary step near 450 ms.
+    for values in timings.values():
+        assert statistics.median(values) >= 0.35, "movement cooldown disappeared"
     assert extra < 0.095, f"early movement extended the item deadline by {extra:.3f}s"
 
 
@@ -64,14 +67,54 @@ def test_early_movement_keeps_longer_item_cooldown(connect, server_control):
         player = connect("Action Test")
         backpack = player.initial_state().inventory[3].sprite_id
         source = Position(0xFFFF, 3, 0)
+        direction, _ = step_somewhere(player)
+        time.sleep(0.8)
         player.use_item(source, backpack, window=2)
         player.wait_update("container_open", lambda container: container.window == 2)
         started = time.monotonic()
         player.close_container(2)
         player.wait_update("container_close", lambda window: window == 2)
-        direction, _ = step_somewhere(player)
         player.move(opposite(direction))
+        player.wait_for_step(2)
+        player.move(direction)
         player.stop_walk()
         player.use_item(source, backpack, window=2)
+        assert time.monotonic() - started < 0.55, "second use was outside the test window"
         player.wait_update("container_open", lambda container: container.window == 2)
         assert time.monotonic() - started >= 1.15
+
+
+def test_held_walk_cancels_pending_use_on_next_executed_step(connect, server_control, measurements):
+    with server_control.config({"MinActionInterval": 1600}):
+        player = connect("Action Test")
+        backpack = player.initial_state().inventory[3].sprite_id
+        source = Position(0xFFFF, 3, 0)
+        direction, _ = step_somewhere(player)
+        time.sleep(0.8)
+        player.use_item(source, backpack, window=2)
+        player.wait_update("container_open", lambda event: event.window == 2)
+        started = time.monotonic()
+        player.close_container(2)
+        player.wait_update("container_close", lambda event: event == 2)
+        player.move(opposite(direction))
+        first = player.wait_for_step(2)
+        player.move(direction)
+        time.sleep(0.08)
+        player.move(direction)
+        player.use_item(source, backpack, window=2)
+        requested = time.monotonic()
+        second = player.wait_for_step(2)
+        assert second.to_pos == first.from_pos and second.received_at - started < 1.2
+        # The next actual voluntary step cancelled the pending window-2 use.
+        # A speech packet after the 1.6 s item cooldown provides a wire barrier.
+        time.sleep(max(0, started + 1.75 - time.monotonic()))
+        player.say("Finished walking")
+        while True:
+            kind, event = player.wait_update(timeout=4)
+            assert kind != "container_open", "the cancelled item use still opened its backpack"
+            if kind == "speech" and event.name == player.character and event.text == "Finished walking":
+                break
+        player.use_item(source, backpack, window=3)
+        player.wait_update("container_open", lambda event: event.window == 3)
+        measurements(f"held walk: next step {(second.received_at-requested)*1000:.1f} ms after pending use, "
+                     f"cancelled window stayed closed, fresh use opened window 3")
