@@ -118,6 +118,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confInteger[DEFAULT_DESPAWNRANGE] = getGlobalNumber(L, "DespawnRange", 2);
 	m_confInteger[DEFAULT_DESPAWNRADIUS] = getGlobalNumber(L, "DespawnRadius", 50);
 	m_confInteger[ALLOW_CLONES] = getGlobalBoolean(L, "AllowClones", false);
+	m_confInteger[ALLOW_BATTLE_WINDOW_SELF_USE] = getGlobalBoolean(L, "allowBattleWindowSelfUse", false);
 	m_confInteger[RATE_EXPERIENCE] = getGlobalNumber(L, "RateExp", 1);
 	m_confInteger[RATE_SKILL] = getGlobalNumber(L, "RateSkill", 1);
 	m_confInteger[RATE_LOOT] = getGlobalNumber(L, "RateLoot", 1);
