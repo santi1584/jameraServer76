@@ -604,46 +604,57 @@ bool IOMapSerialize::saveTile(PropWriteStream& stream, const Tile* tile)
 
 bool IOMapSerialize::loadHouseInfo(Map* map)
 {
+	struct SavedHouse {
+		House* house;
+		uint32_t owner;
+		std::string name;
+		uint32_t paid, warnings, lastWarning;
+		std::vector<std::pair<uint32_t, std::string>> lists;
+	};
+
 	Database* db = Database::instance();
 	DBQuery query;
-	DBResult* result;
-
-	if(!(result = db->storeQuery("SELECT * FROM `houses`")))
+	// The sentinel distinguishes an empty new world from a refused query.
+	// Resolve the owner and all invitations in the same database snapshot.
+	query << "SELECT h.id IS NOT NULL AS has_house, h.id AS id, COALESCE(p.id, 0) AS owner, "
+		"COALESCE(p.name, '') AS owner_name, h.paid AS paid, h.warnings AS warnings, "
+		"h.lastwarning AS lastwarning, l.listid IS NOT NULL AS has_list, "
+		"l.listid AS listid, l.list AS list_text FROM (SELECT 1 AS marker) AS guard "
+		"LEFT JOIN houses AS h ON 1=1 LEFT JOIN players AS p ON p.id=h.owner "
+		"LEFT JOIN house_lists AS l ON l.house_id=h.id AND p.id IS NOT NULL AND p.id<>0 "
+		"ORDER BY h.id, l.listid";
+	DBResult* result = db->storeQuery(query.str());
+	if(!result)
 		return false;
 
+	std::vector<SavedHouse> saved;
 	do{
-		int houseid = result->getDataInt("id");
-		House* house = Houses::getInstance().getHouse(houseid);
-		if(house){
-			int ownerid = result->getDataInt("owner");
-			int paid = result->getDataInt("paid");
-			int payRentWarnings = result->getDataInt("warnings");
-			uint32_t lastWarning = result->getDataInt("lastwarning");
-
-			house->setHouseOwner(ownerid);
-			house->setPaidUntil(paid);
-			house->setPayRentWarnings(payRentWarnings);
-			house->setLastWarning(lastWarning);
+		if(!result->getDataInt("has_house"))
+			continue;
+		House* house = Houses::getInstance().getHouse(result->getDataInt("id"));
+		if(!house)
+			continue;
+		if(saved.empty() || saved.back().house != house){
+			saved.push_back({house, static_cast<uint32_t>(result->getDataLong("owner")),
+				result->getDataString("owner_name"), static_cast<uint32_t>(result->getDataLong("paid")),
+				static_cast<uint32_t>(result->getDataLong("warnings")),
+				static_cast<uint32_t>(result->getDataLong("lastwarning")), {}});
 		}
+		if(result->getDataInt("has_list"))
+			saved.back().lists.emplace_back(result->getDataInt("listid"), result->getDataString("list_text"));
 	}while(result->next());
-
+	const bool complete = !result->hasReadError();
 	db->freeResult(result);
+	if(!complete)
+		return false;
 
-	for(HouseMap::iterator it = Houses::getInstance().getHouseBegin(); it != Houses::getInstance().getHouseEnd(); ++it){
-		House* house = it->second;
-		if(house->getHouseOwner() != 0 && house->getHouseId() != 0){
-			query << "SELECT `listid`, `list` FROM `house_lists` WHERE `house_id` = " << house->getHouseId();
-			if((result = db->storeQuery(query.str()))){
-				do{
-					int listid = result->getDataInt("listid");
-					std::string list = result->getDataString("list");
-					house->setAccessList(listid, list);
-				}while(result->next());
-
-				db->freeResult(result);
-			}
-			query.str("");
-		}
+	for(const SavedHouse& row : saved){
+		row.house->setHouseOwner(row.owner, &row.name);
+		row.house->setPaidUntil(row.paid);
+		row.house->setPayRentWarnings(row.warnings);
+		row.house->setLastWarning(row.lastWarning);
+		for(const auto& list : row.lists)
+			row.house->setAccessList(list.first, list.second);
 	}
 
 	return true;

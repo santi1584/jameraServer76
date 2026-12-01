@@ -106,7 +106,10 @@ bool Map::loadMap(const std::string& identifier, const std::string& type)
 	delete loader;
 
 	IOMapSerialize* IOMapSerialize = IOMapSerialize::getInstance();
-	IOMapSerialize->loadHouseInfo(this);
+	if(!IOMapSerialize->loadHouseInfo(this)){
+		std::cerr << "Unable to load persisted house ownership or access lists; refusing to open the world." << std::endl;
+		return false;
+	}
 	if(!IOMapSerialize->loadMap(this)){
 		std::cerr << "Unable to load persisted map items; refusing to open the world." << std::endl;
 		return false;
