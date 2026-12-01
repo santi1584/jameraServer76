@@ -45,3 +45,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+- Native CI records GCC warning counts for both release architectures and the amd64 sanitizer image. A reduction requires lowering its baseline in the same change. Manual rebuilds need no new arguments.

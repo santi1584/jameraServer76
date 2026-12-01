@@ -40,6 +40,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - name: Compare compiler warning baselines to the PR base
+        if: github.event_name == 'pull_request'
+        run: python3 tests/ci/check_warning_baselines.py HEAD^1
       - name: Install Lua 5.1
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Run tests
@@ -67,6 +72,7 @@ jobs:
           context: .
           file: docker/Dockerfile
           platforms: linux/${{ matrix.arch }}
+          build-args: WARNING_PROFILE=release-${{ matrix.arch }}
           # Compose's default image for project jamera-ci, service otserv.
           tags: jamera-ci-otserv:latest
           cache-from: type=gha,scope=otserv-${{ matrix.arch }}
@@ -150,7 +156,9 @@ jobs:
           context: .
           file: docker/Dockerfile
           platforms: linux/amd64
-          build-args: SANITIZE=1
+          build-args: |
+            SANITIZE=1
+            WARNING_PROFILE=sanitizer-amd64
           cache-from: type=gha,scope=otserv-sanitizer-amd64
           cache-to: type=gha,scope=otserv-sanitizer-amd64,mode=max
           tags: jamera-sanitizer-otserv:latest

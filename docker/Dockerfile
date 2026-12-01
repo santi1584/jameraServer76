@@ -73,6 +73,7 @@ RUN ./autogen.sh
 #   --enable-mysql — configure.ac defaults to SQLite, which mismatches the
 #                    `MySQLResult*` allocations the source actually makes.
 ARG SANITIZE=0
+ARG WARNING_PROFILE
 RUN case "$SANITIZE" in \
       0) optimization="-O2"; instrumentation=""; compile_extra=""; link_extra="" ;; \
       1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all"; compile_extra="-fno-pie"; link_extra="-no-pie" ;; \
@@ -84,7 +85,8 @@ RUN case "$SANITIZE" in \
     LDFLAGS="-pthread" \
     --prefix=/opt/otserv \
     --enable-mysql \
-  && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
+  && bash /src/jamera/docker/check-compiler-warnings.sh "${WARNING_PROFILE:+/src/jamera/docker/compiler-warnings/$WARNING_PROFILE}" \
+     make --output-sync=target -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
   && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
 # Exercise actual deferred commit rejection before packaging the runtime.
@@ -105,6 +107,7 @@ FROM ${UBUNTU_IMAGE} AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 
 ARG SANITIZE=0
+ARG WARNING_PROFILE
 RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan8 libubsan1; fi \
   && apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends "$@" \
     libboost-system1.83.0 \
