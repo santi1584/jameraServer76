@@ -34,3 +34,43 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
         command("/openserver", "Server is now open.")
     assert after_failure == previous
     assert server_control.logs().count(log_message) > previous_errors
+
+
+def test_unreadable_global_storage_refuses_startup_and_recovers(server_control):
+    import subprocess
+    import time
+
+    from conftest import HOST, PORT, STARTUP_TIMEOUT, wait_until_ready
+    from tibia76 import ConnectionClosed, LoginError, fetch_character_list
+
+    compose = server_control._compose
+    env = server_control.baseline
+    original = server_control.sql("SELECT * FROM global_storage ORDER BY `key`")
+    assert original
+    compose("stop", "otserv", env_overrides=env)
+    server_control.sql("RENAME TABLE global_storage TO test_previous_global_storage")
+    try:
+        compose("start", "otserv", env_overrides=env)
+        cid = compose("ps", "-aq", "otserv", env_overrides=env, capture=True).strip()
+        deadline = time.monotonic() + STARTUP_TIMEOUT
+        while time.monotonic() < deadline:
+            running = subprocess.check_output(
+                ["docker", "inspect", "-f", "{{.State.Running}}", cid], text=True).strip()
+            if running == "false":
+                break
+            try:
+                fetch_character_list(HOST, PORT, 7600, "test", timeout=1)
+            except (OSError, ConnectionClosed, LoginError, TimeoutError):
+                time.sleep(0.25)
+            else:
+                raise AssertionError("world admitted a login with unreadable global storage")
+        else:
+            raise AssertionError("world did not exit after a global-storage read error")
+        assert int(subprocess.check_output(["docker", "wait", cid], text=True)) != 0
+        assert "Unable to load global script storage" in server_control.logs()
+    finally:
+        compose("stop", "otserv", env_overrides=env)
+        server_control.sql("RENAME TABLE test_previous_global_storage TO global_storage")
+        compose("start", "otserv", env_overrides=env)
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+    assert server_control.sql("SELECT * FROM global_storage ORDER BY `key`") == original
