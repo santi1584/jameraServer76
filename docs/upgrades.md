@@ -44,3 +44,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+- MySQL statement and transaction errors in normal builds now identify the operation, error number and SQLSTATE. Operator-enabled debug SQL builds still trace query text.

@@ -39,6 +39,14 @@ extern ConfigManager g_config;
 
 /** DatabaseMySQL definitions */
 
+static unsigned int reportDatabaseError(MYSQL& handle, const char* operation)
+{
+    const unsigned int error = mysql_errno(&handle);
+    std::cerr << "MySQL " << operation << " failed (" << error
+              << ", SQLSTATE " << mysql_sqlstate(&handle) << ")" << std::endl;
+    return error;
+}
+
 DatabaseMySQL::DatabaseMySQL()
 {
 	m_connected = false;
@@ -101,7 +109,7 @@ bool DatabaseMySQL::rollback()
 	#endif
 
 	if( mysql_rollback(&m_handle) != 0){
-		std::cout << "mysql_rollback(): MYSQL ERROR: " << mysql_error(&m_handle) << std::endl;
+		reportDatabaseError(m_handle, "rollback");
 		return false;
 	}
 
@@ -117,7 +125,7 @@ bool DatabaseMySQL::commit()
 	std::cout << "COMMIT" << std::endl;
 	#endif
 	if( mysql_commit(&m_handle) != 0){
-		std::cout << "mysql_commit(): MYSQL ERROR: " << mysql_error(&m_handle) << std::endl;
+		reportDatabaseError(m_handle, "commit");
 	return false;
 }
 
@@ -137,8 +145,7 @@ bool DatabaseMySQL::executeQuery(const std::string &query)
 
 	// executes the query
 	if(mysql_real_query(&m_handle, query.c_str(), query.length()) != 0){
-		std::cout << "mysql_real_query(): " << query << ": MYSQL ERROR: " << mysql_error(&m_handle) << std::endl;
-		int error = mysql_errno(&m_handle);
+		const unsigned int error = reportDatabaseError(m_handle, "execute");
 
 		if(error == CR_SERVER_LOST || error == CR_SERVER_GONE_ERROR){
 			m_connected = false;
@@ -168,8 +175,7 @@ DBResult* DatabaseMySQL::storeQuery(const std::string &query)
 
 	// executes the query
 	if(mysql_real_query(&m_handle, query.c_str(), query.length()) != 0){
-		std::cout << "mysql_real_query(): " << query << ": MYSQL ERROR: " << mysql_error(&m_handle) << std::endl;
-		int error = mysql_errno(&m_handle);
+		const unsigned int error = reportDatabaseError(m_handle, "read");
 
 		if(error == CR_SERVER_LOST || error == CR_SERVER_GONE_ERROR){
 			m_connected = false;
@@ -183,7 +189,6 @@ DBResult* DatabaseMySQL::storeQuery(const std::string &query)
 
 	// error occured
 	if(!m_res){
-		//std::cout << "mysql_store_result(): " << query << ": MYSQL ERROR: " << mysql_error(&m_handle) << std::endl;
 		int error = mysql_errno(&m_handle);
 
 		if(error == CR_SERVER_LOST || error == CR_SERVER_GONE_ERROR){

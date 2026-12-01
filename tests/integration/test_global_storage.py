@@ -15,11 +15,11 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
     server_control.sql("UPDATE global_storage SET value=27 WHERE `key`=760051")
     previous = server_control.sql(select_keys)
     assert previous != loaded
-    log_message = "injected test storage failure"
+    log_message = "MySQL execute failed (30971, SQLSTATE 45019)"
     previous_errors = server_control.logs().count(log_message)
     server_control.sql("""
         CREATE TRIGGER reject_test_storage_write BEFORE INSERT ON global_storage
-        FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected test storage failure'
+        FOR EACH ROW SIGNAL SQLSTATE '45019' SET MYSQL_ERRNO=30971, MESSAGE_TEXT='private-trigger-canary'
     """)
     try:
         command("/closeserver", "Server is now closed.")
@@ -33,4 +33,7 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
     finally:
         command("/openserver", "Server is now open.")
     assert after_failure == previous
-    assert server_control.logs().count(log_message) > previous_errors
+    logs = server_control.logs()
+    assert "private-trigger-canary" not in logs, "the database returned a private diagnostic value"
+    assert "INSERT INTO `global_storage`" not in logs, "the failed statement exposed its saved values"
+    assert logs.count(log_message) > previous_errors
