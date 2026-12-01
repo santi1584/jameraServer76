@@ -67,7 +67,8 @@ PasswordHashResult hashPassword(PasswordHashOperation operation, const std::stri
 	if(operation == PasswordHashOperation::Verify){
 		// Scheme 1 stores only this bounded Argon2id profile. Validate it
 		// before allowing a damaged database encoding to select the work cost.
-		if(existing.compare(0, 10, "$argon2id$") || existing.find('\0') != std::string::npos ||
+		static const char prefix[] = "$argon2id$";
+		if(existing.compare(0, sizeof(prefix) - 1, prefix) || existing.find('\0') != std::string::npos ||
 			crypto_pwhash_str_needs_rehash(existing.c_str(), ops, memory) != 0)
 			return {PasswordHashResult::Rejected, {}};
 		bool verified = crypto_pwhash_str_verify(existing.c_str(), password.data(), password.size()) == 0;

@@ -47,3 +47,60 @@ def test_upgrade_only_after_valid_credentials_at_both_login_stages(connect, serv
     # Disabling new upgrades must keep already-upgraded accounts usable.
     assert "Salt Login" in fetch_character_list(HOST, PORT, 7602, SECRET).names
     assert connect("Salt Game", account=7603, password=SECRET).player_id
+
+
+def test_hash_looking_legacy_concurrent_login_and_failed_update(server_control):
+    from concurrent.futures import ThreadPoolExecutor
+
+    literal = "$argon2id$synthetic-literal"
+    server_control.sql("""
+        UPDATE accounts SET password='$argon2id$synthetic-literal', password_scheme=0 WHERE id=7602
+    """)
+    with server_control.config({"upgradePasswordsToArgon2id": True}):
+        server_control.sql("""
+            CREATE TRIGGER reject_test_conversion BEFORE UPDATE ON accounts
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='injected credential update failure'
+        """)
+        try:
+            with pytest.raises(LoginError):
+                fetch_character_list(HOST, PORT, 7602, literal)
+            assert server_control.sql("""
+                SELECT password_scheme=0 AND BINARY password='$argon2id$synthetic-literal'
+                FROM accounts WHERE id=7602
+            """) == "1"
+            logs = server_control.logs()
+            assert literal not in logs and "UPDATE accounts SET password=" not in logs
+        finally:
+            server_control.sql("DROP TRIGGER reject_test_conversion")
+
+        def login():
+            return fetch_character_list(HOST, PORT, 7602, literal).names
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            attempts = [pool.submit(login) for _ in range(2)]
+            assert all("Salt Login" in f.result(timeout=15) for f in attempts)
+        assert server_control.sql("SELECT password_scheme FROM accounts WHERE id=7602") == "1"
+        with pytest.raises(LoginError):
+            fetch_character_list(HOST, PORT, 7602, "wrong-synthetic-password")
+        # A corrupt encoded value must be rejected in full, even if its prefix
+        # through a NUL would otherwise verify.
+        server_control.sql("UPDATE accounts SET password=CONCAT(password,0x00,'suffix') WHERE id=7602")
+        with pytest.raises(LoginError):
+            fetch_character_list(HOST, PORT, 7602, literal)
+
+
+@pytest.mark.parametrize("legacy", ["md5", "sha1"])
+def test_legacy_digest_accounts_can_upgrade(server_control, legacy):
+    import hashlib
+
+    # Readiness uses a different, synthetic account. Convert that one first so
+    # readiness works under either legacy policy, then exercise the old digest.
+    with server_control.config({"upgradePasswordsToArgon2id": True}):
+        pass
+    digest = hashlib.new(legacy, SECRET.encode()).hexdigest().lower()
+    server_control.sql(f"UPDATE accounts SET password='{digest}',password_scheme=0 WHERE id=7602")
+    with server_control.config({"PasswordType": legacy, "upgradePasswordsToArgon2id": True}):
+        with pytest.raises(LoginError):
+            fetch_character_list(HOST, PORT, 7602, "wrong-synthetic-password")
+        assert "Salt Login" in fetch_character_list(HOST, PORT, 7602, SECRET).names
+        assert server_control.sql("SELECT password_scheme FROM accounts WHERE id=7602") == "1"

@@ -88,7 +88,13 @@ bool IOAccount::getPassword(uint32_t accno, const std::string& character, std::s
 	DBResult* result = db->storeQuery(query.str());
 	if(!result)
 		return false;
-	password = result->getDataString("password");
+	unsigned long length = 0;
+	const char* bytes = result->getDataStream("password", length);
+	if(!bytes){
+		db->freeResult(result);
+		return false;
+	}
+	password.assign(bytes, length);
 	scheme = result->getDataInt("password_scheme");
 	db->freeResult(result);
 	return true;
