@@ -68,6 +68,10 @@ VALUES (9530, 101, 5, 2189, 1, '');
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
+-- Ordinary sorcerer for independent skill and magic progression.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, maglevel, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9794, 'Skill Student', 7601, 1, 1, 1, 8, 3, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
 -- Visitor at the shipped druid teacher's spawn.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)

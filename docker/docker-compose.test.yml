@@ -65,6 +65,8 @@ services:
     entrypoint: ["/bin/bash", "/start-test-server.sh"]
     volumes:
       - ../tests/integration/fixtures/small-world:/test-world:ro
+      - ../tests/integration/fixtures/SkillProbe.xml:/app/data/npc/SkillProbe.xml:ro
+      - ../tests/integration/fixtures/skill-probe.lua:/app/data/npc/scripts/skill-probe.lua:ro
       - ../tests/integration/fixtures/start-server.sh:/start-test-server.sh:ro
     build:
       context: ..

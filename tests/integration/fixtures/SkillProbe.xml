@@ -1,0 +1,4 @@
+<npc name="Skill Probe" script="skill-probe.lua" autowalk="0">
+    <health now="100" max="100"/>
+    <look type="128"/>
+</npc>
