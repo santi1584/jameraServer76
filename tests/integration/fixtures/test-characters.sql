@@ -39,6 +39,10 @@ INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, healt
 VALUES (9760, 'Storage Test', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9820, 'Packet Reader', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9821, 'Packet Witness', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9799, 'House Viewer', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 -- Sentinel keys for atomic global-storage saves, confined to the test database.
