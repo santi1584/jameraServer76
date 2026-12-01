@@ -26,7 +26,14 @@
 #include <map>
 #include "creature.h"
 
-struct Command;
+class Commands;
+typedef  bool (Commands::*CommandFunc)(Creature*,const std::string&,const std::string&);
+
+struct Command{
+	CommandFunc f;
+	int32_t accesslevel;
+	bool loaded;
+};
 struct s_defcommands;
 
 class Commands{
@@ -99,17 +106,11 @@ protected:
 	//table of commands
 	static s_defcommands defined_commands[];
 	
-	typedef std::map<std::string,Command*> CommandMap;
+	typedef std::map<std::string, Command> CommandMap;
 	CommandMap commandMap;
 };
 
-typedef  bool (Commands::*CommandFunc)(Creature*,const std::string&,const std::string&);
 
-struct Command{
-	CommandFunc f;
-	int32_t accesslevel;
-	bool loaded;
-};
 
 struct s_defcommands{
 	const char *name;
