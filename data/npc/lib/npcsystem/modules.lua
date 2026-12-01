@@ -63,6 +63,7 @@ if(Modules == nil) then
 			}
 		msgout = npcHandler:parseMessage(parameters.text or parameters.message, parseInfo)
 		npcHandler:say(msgout)
+		npcHandler:offerReplyTopics(cid, msgout)
 		if(parameters.reset == true) then
 			npcHandler:resetNpc()
 		elseif(parameters.moveup ~= nil and type(parameters.moveup) == 'number') then
@@ -335,6 +336,15 @@ if(Modules == nil) then
 	end
 	
 	function KeywordModule:addKeyword(keywords, reply)
+		-- XML replies are unconditional for the focus player. Never evaluate a
+		-- script callback or expose an unspoken quest word to produce a hint.
+		local topic = keywords[1]
+		if doPlayerSendNpcKeywordHints and #keywords == 1 and #topic <= 48
+			and string.match(topic, '^[a-z][a-z0-9 ]*$') then
+			local handler = self.npcHandler
+			handler.hintTopics = handler.hintTopics or {}
+			table.insert(handler.hintTopics, topic)
+		end
 		self.npcHandler.keywordHandler:addKeyword(keywords, StdModule.say, {npcHandler = self.npcHandler, onlyFocus = true, text = reply, reset = true})
 	end
 	

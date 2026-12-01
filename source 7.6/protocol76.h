@@ -191,6 +191,7 @@ private:
 
 	void sendShopWindow(const std::string& npcName, const ShopInfoList& itemList);
 	void sendShopGoods();
+	void sendNpcKeywordHints(uint32_t npcId, const std::vector<std::string>& words);
 	void sendCloseShopWindow();
 
 	void sendTextWindow(uint32_t windowTextId, Item* item, uint16_t maxlen, bool canWrite);
@@ -331,6 +332,7 @@ private:
 	bool m_debugAssertSent;
 	bool m_acceptPackets;
 	bool m_requestedCapabilities = false;
+	bool m_acceptsNpcHints = false;
 };
 
 #endif

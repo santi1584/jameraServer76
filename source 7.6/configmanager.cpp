@@ -56,6 +56,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	if(!m_isLoaded) // info that must be loaded one time (unless we reset the modules involved)
 	{
 		m_confString[CONFIG_FILE] = _filename;
+		m_confBool[NPC_KEYWORD_HINTS] = getGlobalBoolean(L, "enableNpcKeywordHints", false);
 		// These settings might have been set from command line
 		if(m_confString[IP] == "")
 			m_confString[IP] = getGlobalString(L, "IP", "127.0.0.1");

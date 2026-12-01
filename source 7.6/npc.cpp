@@ -18,6 +18,7 @@
 // Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 //////////////////////////////////////////////////////////////////////
 #include "otpch.h"
+#include <cstring>
 
 #include "definitions.h"
 #include "npc.h"
@@ -2373,6 +2374,8 @@ void NpcScriptInterface::registerFunctions()
 	lua_register(m_luaState, "setNpcState", NpcScriptInterface::luaSetNpcState);
 	lua_register(m_luaState, "getNpcName", NpcScriptInterface::luaGetNpcName);
 	lua_register(m_luaState, "getNpcParameter", NpcScriptInterface::luaGetNpcParameter);
+	if(g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS))
+		lua_register(m_luaState, "doPlayerSendNpcKeywordHints", NpcScriptInterface::luaSendKeywordHints);
 	lua_register(m_luaState, "doPlayerOpenShopWindow", NpcScriptInterface::luaOpenShopWindow);
 	lua_register(m_luaState, "doPlayerCloseShopWindow", NpcScriptInterface::luaCloseShopWindow);
 	lua_register(m_luaState, "doPlayerSendShopGoods", NpcScriptInterface::luaSendShopGoods);
@@ -2660,6 +2663,33 @@ int NpcScriptInterface::luaGetNpcName(lua_State* L)
 	}
 
 	return 1;
+}
+
+int NpcScriptInterface::luaSendKeywordHints(lua_State* L)
+{
+	if(!g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS) || !lua_istable(L, 2))
+		return 0;
+	ScriptEnviroment* env = getScriptEnv();
+	Npc* npc = env->getNpc();
+	Player* player = env->getPlayerByUID(lua_tointeger(L, 1));
+	if(!npc || !player)
+		return 0;
+
+	std::vector<std::string> words;
+	for(int i = 1; i <= 24; ++i){
+		lua_rawgeti(L, 2, i);
+		if(lua_type(L, -1) != LUA_TSTRING){
+			lua_pop(L, 1);
+			break;
+		}
+		size_t len;
+		const char* text = lua_tolstring(L, -1, &len);
+		if(len > 0 && len <= 48 && !std::memchr(text, 0, len))
+			words.emplace_back(text, len);
+		lua_pop(L, 1);
+	}
+	player->sendNpcKeywordHints(npc->getID(), words);
+	return 0;
 }
 
 int NpcScriptInterface::luaOpenShopWindow(lua_State *L)
