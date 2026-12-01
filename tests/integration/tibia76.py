@@ -393,6 +393,7 @@ class InitialState:
     stats: PlayerStats
     skills: list[tuple[int, int]]
     effects: list[tuple[Position, int]]
+    capabilities: Optional[int] = None
 
 
 def read_item(reader, sprite_id):
@@ -642,6 +643,7 @@ class GameConnection:
         character: str,
         timeout: float = 15.0,
         keepalive: bool = True,
+        login_trailer: bytes = b"",
     ) -> "GameConnection":
         sock = FramedSocket(host, port, connect_timeout=timeout)
         try:
@@ -649,6 +651,7 @@ class GameConnection:
                 struct.pack("<BHHBI", 0x0A, CLIENT_OS, CLIENT_VERSION, 0, account)
                 + encode_string(character)
                 + encode_string(password)
+                + login_trailer
             )
             sock.send(payload)
             try:
@@ -713,7 +716,20 @@ class GameConnection:
         if reader.u8() != 0xA1:
             raise ProtocolError("missing player skills after stats")
         skills = [(reader.u8(), reader.u8()) for _ in range(7)]
-        return InitialState(tiles, creatures, inventory, stats, skills, effects)
+        capabilities = None
+        opcode = reader.u8()
+        if opcode == 0xE9:
+            version, length = reader.u8(), reader.u16()
+            if version == 1:
+                if length != 4:
+                    raise ProtocolError(f"unexpected version 1 capability length {length}")
+                capabilities = reader.u32()
+            else:
+                reader.skip(length)
+            opcode = reader.u8()
+        if opcode != 0x82:
+            raise ProtocolError(f"expected world light after login skills, got 0x{opcode:02x}")
+        return InitialState(tiles, creatures, inventory, stats, skills, effects, capabilities)
 
     # -- sending ----------------------------------------------------------
 

@@ -306,6 +306,10 @@
 	-- Clean pz area?
 	cleanPz = true
 
+	-- Send the enabled extensions to clients that opt in during game login.
+	-- See docs/protocol/capabilities.md.
+	enableProtocolCapabilities = false
+
 	--- NPC SHOP WINDOW ---
 
 	-- Send the structured npc shop window (opcodes 0x7A-0x7C, see
