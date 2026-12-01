@@ -2464,7 +2464,7 @@ bool Game::playerUseBattleWindow(uint32_t playerId, const Position& fromPos, uin
 	}
 
 	Item* item = thing->getItem();
-	if(!item || item->getClientID() != spriteId){
+	if(!item || item->getClientID() != spriteId || (creature == player && !item->isUseable())){
 		player->sendCancelMessage(RET_CANNOTUSETHISOBJECT);
 		return false;
 	}

@@ -14,7 +14,8 @@ def prepare_healer(connect, server_control):
         DELETE FROM player_items WHERE player_id=9730;
         INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
         VALUES (9730, 101, 5, 2265, 1, ''), (9730, 102, 3, 1988, 1, ''),
-               (9730, 103, 6, 2268, 1, '');
+               (9730, 103, 6, 2268, 1, ''), (9730, 104, 4, 2291, 1, ''),
+               (9730, 105, 10, 2674, 1, 0x0f01);
     """)
     healer = connect("Rune Test", account=7601)
     state = healer.initial_state()
@@ -43,6 +44,14 @@ def test_opt_in_heals_self_and_refuses_other_player(connect, server_control):
         other = connect("Test Two")
         use_rune(healer, other.player_id)
         expect_refusal(healer)
+        inventory = healer.initial_state().inventory
+        apple = inventory[10].sprite_id
+        healer.send(b"\x78" + Position(0xFFFF, 10, 0).pack() + struct.pack("<HB", apple, 0)
+                    + healer.position.pack() + b"\x01")
+        healer.wait_update("tile_add", lambda event: event[0] == healer.position and event[1].sprite_id == apple)
+        # A self ID cannot designate the movable object under the caster.
+        use_rune(healer, healer.player_id, slot=4, sprite=inventory[4].sprite_id)
+        healer.wait_update("text", lambda event: event[1] == "Sorry, not possible.")
         use_rune(healer, healer.player_id, slot=6, sprite=3155)
         healer.wait_update("text", lambda event: event[1] in {
             "This action is not permitted in a protection zone.",
@@ -57,7 +66,7 @@ def test_opt_in_heals_self_and_refuses_other_player(connect, server_control):
 
 
 def test_delayed_rune_follows_its_owner_after_forced_movement(connect, server_control):
-    with server_control.config({"allowBattleWindowSelfUse": True, "MinActionInterval": 5000}):
+    with server_control.config({"allowBattleWindowSelfUse": True, "MinActionInterval": 12000}):
         healer = prepare_healer(connect, server_control)
         backpack_sprite = healer.initial_state().inventory[3].sprite_id
         destination = healer.position
@@ -89,7 +98,7 @@ def test_delayed_rune_follows_its_owner_after_forced_movement(connect, server_co
         owner = initial.creatures[healer.player_id]
         assert owner.position == destination and owner.health_percent <= 20
         assert initial.stats.health == 30
-        witness.wait_update("effect", lambda event: event == (destination, 13), timeout=8)
+        witness.wait_update("effect", lambda event: event == (destination, 13), timeout=15)
         healer.logout()
         healer.wait_closed(10)
         witness.logout()
