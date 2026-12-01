@@ -64,6 +64,10 @@ VALUES (9530, 'Rat Hunter', 7600, 1, 1, 1, 26, 232500, 300, 300, 400, 400, 800, 
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9530, 101, 5, 2189, 1, '');
 
+-- Keep one walkable neighbour occupied during the idle reconnect test.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
 -- Visitor at the shipped druid teacher's spawn.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)
