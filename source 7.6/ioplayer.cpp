@@ -857,7 +857,7 @@ bool IOPlayer::internalHasFlag(uint32_t groupId, PlayerFlags value)
 {
 	PlayerGroupMap::const_iterator it = playerGroupMap.find(groupId);
 	if(it != playerGroupMap.end())
-		return (0 != (it->second->m_flags & ((uint64_t)1 << value)));
+		return (0 != (it->second.m_flags & ((uint64_t)1 << value)));
 
 	Database* db = Database::instance();
 	DBResult* result;
