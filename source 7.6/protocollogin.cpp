@@ -115,15 +115,29 @@ bool ProtocolLogin::parseFirstPacket(NetworkMessage& msg)
 		}
 	}
 	
+	authenticate(accnumber, "", password, [this, accnumber, clientip, serverip](Authentication outcome) {
+		if(outcome == Authentication::Unavailable){
+			disconnectClient(0x0A, "Login service is busy. Please try again.");
+			return;
+		}
+		if(outcome != Authentication::Accepted){
+			g_bans.addLoginAttempt(clientip, false);
+			disconnectClient(0x0A, "Please enter a valid account number and password.");
+			return;
+		}
+		sendCharacterList(accnumber, clientip, serverip);
+	});
+	return true;
+}
+
+void ProtocolLogin::sendCharacterList(uint32_t accnumber, uint32_t clientip, uint32_t serverip)
+{
 	Account account = IOAccount::instance()->loadAccount(accnumber);
-	if(!(accnumber != 0 && account.accnumber == accnumber &&
-			passwordTest(password, account.password))){
-
-		g_bans.addLoginAttempt(clientip, false);
-		disconnectClient(0x0A, "Please enter a valid account number and password.");
-		return false;
+	if(account.accnumber != accnumber || g_game.getGameState() == GAME_STATE_SHUTDOWN ||
+		g_bans.isDeleted(accnumber) || g_bans.isIpBanished(clientip)){
+		getConnection()->closeConnection();
+		return;
 	}
-
 	g_bans.addLoginAttempt(clientip, true);
 		
 	
@@ -158,8 +172,6 @@ bool ProtocolLogin::parseFirstPacket(NetworkMessage& msg)
 	}
 
 	getConnection()->closeConnection();
-
-	return true;
 }
 
 void ProtocolLogin::onRecvFirstMessage(NetworkMessage& msg)

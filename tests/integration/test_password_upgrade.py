@@ -13,7 +13,8 @@ SECRET = "synthetic-argon2-test"
 
 def credential_checks(server_control):
     return server_control.sql("""
-        SELECT id, password = 'synthetic-argon2-test', password LIKE '$argon2id$%'
+        SELECT id, (password = 'synthetic-argon2-test' AND password_scheme=0),
+               (password LIKE '$argon2id$%' AND password_scheme=1)
         FROM accounts WHERE id IN (7602,7603) ORDER BY id
     """).splitlines()
 

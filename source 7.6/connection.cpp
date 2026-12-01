@@ -194,6 +194,62 @@ void Connection::deleteConnectionTask()
 	delete this;
 }
 
+// The worker owns only the credential computation. The timer returns the result
+// under the same socket lock as packet parsing. While armed it counts as a
+// pending operation, so closing the connection cannot free the callback target.
+struct Connection::PendingPassword {
+	PendingPassword(boost::asio::io_service& service, std::future<PasswordHashResult> result,
+			std::function<void(PasswordHashResult)> finish) :
+		timer(service), result(std::move(result)), finish(std::move(finish)) {}
+	boost::asio::deadline_timer timer;
+	std::future<PasswordHashResult> result;
+	std::function<void(PasswordHashResult)> finish;
+};
+
+void Connection::awaitPassword(std::future<PasswordHashResult> result, std::function<void(PasswordHashResult)> finish)
+{
+	auto pending = std::make_shared<PendingPassword>(m_socket.get_io_service(), std::move(result), std::move(finish));
+	pollPassword(pending);
+}
+
+void Connection::pollPassword(const std::shared_ptr<PendingPassword>& pending)
+{
+	pending->timer.expires_from_now(boost::posix_time::milliseconds(10));
+	++m_pendingRead;
+	pending->timer.async_wait([this, pending](const boost::system::error_code& error) {
+		checkPassword(pending, error);
+	});
+}
+
+void Connection::checkPassword(const std::shared_ptr<PendingPassword>& pending, const boost::system::error_code& error)
+{
+	m_connectionLock.lock();
+	--m_pendingRead;
+	if(m_closeState == CLOSE_STATE_CLOSING){
+		if(!closingConnection())
+			m_connectionLock.unlock();
+		return;
+	}
+	boost::unique_lock<boost::recursive_mutex> lock(m_connectionLock, boost::adopt_lock);
+	if(m_closeState != CLOSE_STATE_NONE)
+		return;
+	if(error){
+		closeConnection();
+		return;
+	}
+	if(pending->result.wait_for(std::chrono::seconds(0)) != std::future_status::ready){
+		pollPassword(pending);
+		return;
+	}
+	PasswordHashResult result = {PasswordHashResult::Failed, {}};
+	try {
+		result = pending->result.get();
+	} catch(const std::exception&) {
+		// A failed job must never be treated as valid credentials.
+	}
+	pending->finish(std::move(result));
+}
+
 void Connection::acceptConnection()
 {
 	// Read size of te first packet

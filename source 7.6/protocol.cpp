@@ -30,6 +30,71 @@
 #include "connection.h"
 #include "outputmessage.h"
 
+#include "ioaccount.h"
+#include "configmanager.h"
+#include "tools.h"
+extern ConfigManager g_config;
+
+void Protocol::authenticate(uint32_t account, const std::string& character, const std::string& password,
+	std::function<void(Authentication)> finish, bool retry)
+{
+	std::string stored;
+	int32_t scheme;
+	auto accounts = IOAccount::instance();
+	if(!account || !accounts->getPassword(account, character, stored, scheme) || (scheme != 0 && scheme != 1)){
+		finish(Authentication::Rejected);
+		return;
+	}
+	if(scheme == 0){
+		// The legacy verifier uppercases the digest in place. Keep the original
+		// bytes for the conditional database update.
+		std::string legacy = stored;
+		if(!passwordTest(password, legacy)){
+			finish(Authentication::Rejected);
+			return;
+		}
+		if(!g_config.getBool(ConfigManager::UPGRADE_PASSWORDS_TO_ARGON2ID)){
+			finish(Authentication::Accepted);
+			return;
+		}
+	}
+
+	std::future<PasswordHashResult> job;
+	try {
+		job = submitPasswordHash(scheme == 0 ? PasswordHashOperation::Encode : PasswordHashOperation::Verify,
+			password, scheme == 0 ? std::string() : stored);
+	} catch(const std::system_error&) {
+		// If a worker cannot start, retain the credential for the next login.
+	}
+	if(!job.valid()){
+		finish(Authentication::Unavailable);
+		return;
+	}
+	getConnection()->awaitPassword(std::move(job), [=](PasswordHashResult result) {
+		if(result.status != PasswordHashResult::Verified){
+			finish(result.status == PasswordHashResult::Rejected ? Authentication::Rejected : Authentication::Unavailable);
+			return;
+		}
+		std::string current;
+		int32_t currentScheme;
+		if(!accounts->getPassword(account, character, current, currentScheme)){
+			finish(Authentication::Rejected);
+			return;
+		}
+		if(current == stored && currentScheme == scheme &&
+			(scheme == 1 || accounts->replaceLegacyPassword(account, stored, result.replacement))){
+			finish(Authentication::Accepted);
+			return;
+		}
+		// A concurrent login may have converted the same credential, or an
+		// operator may have reset it. Verify the current value at most once.
+		if(retry)
+			authenticate(account, character, password, finish, false);
+		else
+			finish(Authentication::Unavailable);
+	});
+}
+
 void Protocol::onSendMessage(OutputMessage_ptr msg)
 {
 	#ifdef __DEBUG_NET_DETAIL__

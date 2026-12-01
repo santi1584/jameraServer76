@@ -143,6 +143,7 @@ public:
 		CLEAN_CORPSES_SAVE,
 		SPELLS_ORANGE,
 		FREE_PREMIUM,
+		UPGRADE_PASSWORDS_TO_ARGON2ID,
 		LAST_BOOL_CONFIG /* this must be the last one */
 };
 

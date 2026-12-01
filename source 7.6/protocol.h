@@ -27,6 +27,8 @@
 
 class NetworkMessage;
 class OutputMessage;
+#include <functional>
+
 class Connection;
 typedef boost::shared_ptr<OutputMessage> OutputMessage_ptr;
 
@@ -62,6 +64,10 @@ public:
 	int32_t unRef() {return --m_refCount;}
 
 protected:
+	enum class Authentication { Accepted, Rejected, Unavailable };
+	void authenticate(uint32_t account, const std::string& character, const std::string& password,
+		std::function<void(Authentication)> finish, bool retry = true);
+
 	//Use this function for autosend messages only
 	OutputMessage_ptr getOutputBuffer();
 	

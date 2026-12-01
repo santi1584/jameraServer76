@@ -28,6 +28,9 @@
 #include <boost/thread.hpp>
 
 #include "networkmessage.h"
+#include "passwordhash.h"
+#include <functional>
+#include <memory>
 
 class Protocol;
 class OutputMessage;
@@ -114,6 +117,7 @@ public:
 
 	void closeConnection();
 	void acceptConnection();
+	void awaitPassword(std::future<PasswordHashResult> result, std::function<void(PasswordHashResult)> finish);
 
 	bool send(OutputMessage_ptr msg);
 
@@ -123,6 +127,10 @@ public:
 	int32_t unRef() {return --m_refCount;}
 
 private:
+	struct PendingPassword;
+	void pollPassword(const std::shared_ptr<PendingPassword>& pending);
+	void checkPassword(const std::shared_ptr<PendingPassword>& pending, const boost::system::error_code& error);
+
 	void parseHeader(const boost::system::error_code& error);
 	void parsePacket(const boost::system::error_code& error);
 
