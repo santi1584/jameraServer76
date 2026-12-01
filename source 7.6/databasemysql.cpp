@@ -136,7 +136,7 @@ bool DatabaseMySQL::replaceLegacyPassword(uint32_t id, const std::string& previo
 	if(!transaction.begin())
 		return false;
 	DBQuery select;
-	select << "SELECT password,password_scheme FROM accounts WHERE id=" << id << " FOR UPDATE";
+	select << "SELECT password,password_scheme FROM accounts WHERE id=" << id << " FOR UPDATE NOWAIT";
 	DBResult* result = storeQuery(select.str());
 	if(!result)
 		return false;

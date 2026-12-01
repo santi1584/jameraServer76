@@ -81,10 +81,18 @@ void Protocol::authenticate(uint32_t account, const std::string& character, cons
 			finish(Authentication::Rejected);
 			return;
 		}
-		if(current == stored && currentScheme == scheme &&
-			(scheme == 1 || accounts->replaceLegacyPassword(account, stored, result.replacement))){
-			finish(Authentication::Accepted);
-			return;
+		if(current == stored && currentScheme == scheme){
+			if(scheme == 1 || accounts->replaceLegacyPassword(account, stored, result.replacement)){
+				finish(Authentication::Accepted);
+				return;
+			}
+			// A refused write or a row locked by an administrative reset
+			// should return promptly without retrying the password hash.
+			if(!accounts->getPassword(account, character, current, currentScheme) ||
+				(current == stored && currentScheme == scheme)){
+				finish(Authentication::Unavailable);
+				return;
+			}
 		}
 		// A concurrent login may have converted the same credential, or an
 		// operator may have reset it. Verify the current value at most once.

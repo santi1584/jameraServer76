@@ -109,3 +109,34 @@ def test_legacy_digest_accounts_can_upgrade(connect, server_control, legacy):
             fetch_character_list(HOST, PORT, 7602, "wrong-synthetic-password")
         assert "Salt Login" in fetch_character_list(HOST, PORT, 7602, SECRET).names
         assert server_control.sql("SELECT password_scheme FROM accounts WHERE id=7602") == "1"
+
+
+def test_locked_password_reset_leaves_game_responsive(connect, server_control, measurements):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with server_control.config({"upgradePasswordsToArgon2id": True}):
+        witness = connect("Wire Test")
+        server_control.sql("UPDATE accounts SET password='synthetic-argon2-test',password_scheme=0 WHERE id=7602")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            locked = pool.submit(server_control.sql, """
+                START TRANSACTION;
+                SELECT id FROM accounts WHERE id=7602 FOR UPDATE;
+                SELECT GET_LOCK('test_password_row_held',0);
+                SELECT SLEEP(8);
+                ROLLBACK
+            """)
+            deadline = time.monotonic() + 5
+            while server_control.sql("SELECT IS_USED_LOCK('test_password_row_held') IS NOT NULL") != "1":
+                assert time.monotonic() < deadline
+                time.sleep(0.05)
+            started = time.monotonic()
+            with pytest.raises(LoginError, match="busy"):
+                fetch_character_list(HOST, PORT, 7602, SECRET, timeout=4)
+            witness.say("password row lock witness")
+            witness.wait_for(lambda frame: frame.contains_string("password row lock witness"), 2)
+            elapsed = time.monotonic() - started
+            assert not locked.done()
+            measurements(f"locked account retry and unrelated game reply in {elapsed:.3f} s")
+            locked.result(timeout=10)
+        assert server_control.sql("SELECT password_scheme FROM accounts WHERE id=7602") == "0"
+        assert "Salt Login" in fetch_character_list(HOST, PORT, 7602, SECRET).names
