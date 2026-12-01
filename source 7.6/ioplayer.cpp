@@ -440,9 +440,7 @@ bool IOPlayer::savePlayer(Player* player)
 			return false;
 		}
 
-		transaction.commit();
-
-		return true;
+		return transaction.commit();
 	}
 	db->freeResult(result);
 

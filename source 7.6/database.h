@@ -115,7 +115,16 @@ protected:
 	*/
 	friend class DBTransaction;
 	DATABASE_VIRTUAL bool beginTransaction() { return 0; }
-	DATABASE_VIRTUAL bool rollback() { return 0; }
+	virtual bool rollback() { return false; }
+	bool rollbackTransaction()
+	{
+		m_rollbackPending = !rollback();
+		return !m_rollbackPending;
+	}
+	bool recoverTransaction()
+	{
+		return !m_rollbackPending || rollbackTransaction();
+	}
 	DATABASE_VIRTUAL bool commit() { return 0; }
 
 public:
@@ -175,6 +184,7 @@ protected:
 	bool m_connected;
 
 private:
+	bool m_rollbackPending = false;
 	static Database* _instance;
 };
 
@@ -304,13 +314,15 @@ public:
 
 	~DBTransaction()
 	{
-		if(m_state == Active || m_state == RollbackRequired)
-			m_database->rollback();
+		if(m_state == Active)
+			m_database->rollbackTransaction();
+		else if(m_state == RollbackRequired)
+			m_database->recoverTransaction();
 	}
 
 	bool begin()
 	{
-		if(m_state != NotStarted || !m_database->beginTransaction())
+		if(m_state != NotStarted || !m_database->recoverTransaction() || !m_database->beginTransaction())
 			return false;
 		m_state = Active;
 		return true;
@@ -325,8 +337,8 @@ public:
 			return true;
 		}
 		// A rejected commit can leave a transaction open on this connection.
-		// If rollback also fails, retry it on scope exit without committing.
-		m_state = m_database->rollback() ? Finished : RollbackRequired;
+		// Keep failed cleanup on the connection until it is safe to reuse.
+		m_state = m_database->rollbackTransaction() ? Finished : RollbackRequired;
 		return false;
 	}
 

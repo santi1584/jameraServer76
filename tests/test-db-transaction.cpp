@@ -19,6 +19,10 @@ public:
 	}
 	~TestDatabase() { sqlite3_close(handle); }
 	bool exec(const char* sql) { return sqlite3_exec(handle, sql, nullptr, nullptr, nullptr) == SQLITE_OK; }
+	bool executeQuery(const std::string& sql) override
+	{
+		return recoverTransaction() && exec(sql.c_str());
+	}
 	bool active() const { return sqlite3_get_autocommit(handle) == 0; }
 	int rows(const char* query)
 	{
@@ -98,6 +102,37 @@ int main()
 		}
 		assert(!db.active() && db.rollbackCalls == 2);
 		assert(db.rows("SELECT COUNT(*) FROM child") == 0);
+	}
+	{
+		TestDatabase db;
+		db.refusedRollbacks = 3;
+		{
+			DBTransaction save(&db);
+			assert(save.begin());
+			assert(db.exec("INSERT INTO child VALUES(9)"));
+			assert(!save.commit());
+		}
+		assert(db.active() && db.rollbackCalls == 2);
+		DBTransaction retry(&db);
+		assert(!retry.begin());
+		assert(retry.begin());
+		assert(db.exec("INSERT INTO parent VALUES(10)"));
+		assert(retry.commit());
+		assert(!db.active() && db.rows("SELECT COUNT(*) FROM child") == 0);
+		assert(db.rows("SELECT COUNT(*) FROM parent") == 1);
+	}
+	{
+		TestDatabase db;
+		db.refusedRollbacks = 2;
+		{
+			DBTransaction save(&db);
+			assert(save.begin());
+			assert(db.exec("INSERT INTO parent VALUES(7)"));
+		}
+		assert(!db.executeQuery("INSERT INTO parent VALUES(8)"));
+		assert(db.active() && db.rows("SELECT COUNT(*) FROM parent") == 1);
+		assert(db.executeQuery("INSERT INTO parent VALUES(9)"));
+		assert(!db.active() && db.rows("SELECT SUM(id) FROM parent") == 9);
 	}
 	return passed ? 0 : 1;
 }
