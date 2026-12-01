@@ -44,3 +44,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+Integration worlds schedule daily maintenance away from unrelated timer checks. Deployed worlds keep their configured hour. [#144](https://github.com/santi1584/jameraServer76/issues/144)
