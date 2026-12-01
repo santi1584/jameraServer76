@@ -22,7 +22,7 @@ def test_upgrade_only_after_valid_credentials_at_both_login_stages(connect, serv
     # The fixture initially has the legacy password. On a retained fixture
     # reset only these two synthetic accounts and their explicit format markers.
     server_control.sql("""
-        UPDATE accounts SET password='synthetic-argon2-test' WHERE id IN (7602,7603)
+        UPDATE accounts SET password='synthetic-argon2-test', password_scheme=0 WHERE id IN (7602,7603)
     """)
     assert credential_checks(server_control) == ["7602\t1\t0", "7603\t1\t0"]
     fetch_character_list(HOST, PORT, 7602, SECRET)
