@@ -91,6 +91,10 @@ RUN case "$SANITIZE" in \
   && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
   && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
+# Exercise actual deferred commit rejection before packaging the runtime.
+RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
+      -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
+
 # ============================================================================
 # Stage 2 — runtime
 # ----------------------------------------------------------------------------
