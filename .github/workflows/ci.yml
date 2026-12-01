@@ -5,8 +5,37 @@ on:
     branches: ['**']
   pull_request:
 
+# Retain independent controls and every master run. On a ready PR a newer
+# revision supersedes the older integration result.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' }}
+
 jobs:
+  duplicate-push:
+    name: ${{ github.event_name == 'pull_request' && format('CI integration commit {0}', github.sha) || 'Check for an identical PR suite' }}
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.coverage.outputs.found }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the event's checked-out merge commit
+        if: github.event_name == 'pull_request'
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - id: coverage
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/ci/duplicate_push.py >> "$GITHUB_OUTPUT"
+
   lua-tests:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: npcsystem Lua tests
     runs-on: ubuntu-latest
     steps:
@@ -15,8 +44,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Run tests
         run: tests/run-lua-tests.sh
+      - name: Verify identical-run selection
+        run: python3 -m unittest discover -s tests/ci
 
   server-build:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: otserv Docker build${{ matrix.suffix }}
     strategy:
       fail-fast: false
@@ -47,6 +80,8 @@ jobs:
           retention-days: 1
 
   db-backup:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: database backup and restore
     runs-on: ubuntu-latest
     steps:
@@ -59,6 +94,7 @@ jobs:
   integration-tests:
     name: End-to-end tests (${{ matrix.world }} world)${{ matrix.suffix }}
     needs: server-build
+    if: "!cancelled() && needs.server-build.result == 'success'"
     strategy:
       fail-fast: false
       matrix:
@@ -95,6 +131,8 @@ jobs:
         run: tests/run-integration-tests.sh -v
 
   sanitizer:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: AddressSanitizer and UndefinedBehaviorSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 60
