@@ -211,6 +211,8 @@ public:
 	* \return true if moved, false if there are no more results.
 	*/
 	DATABASE_VIRTUAL bool next() {return false;};
+	// MySQL buffers the full result in storeQuery. Streaming drivers track step errors.
+	DATABASE_VIRTUAL bool hasReadError() const { return false; }
 
 protected:
 	_DBResult() {};

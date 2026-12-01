@@ -368,9 +368,10 @@ bool IOMapSerialize::loadMapBinary(Map* map)
  		}
 	} while(result->next());
  
+	const bool complete = !result->hasReadError();
 	db->freeResult(result);
 
- 	return true;
+	return complete;
 }
 
 bool IOMapSerialize::loadItem(PropStream& propStream, Cylinder* parent){

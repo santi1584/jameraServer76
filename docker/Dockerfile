@@ -90,6 +90,11 @@ RUN case "$SANITIZE" in \
   && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
   && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
+# Exercise the optional streaming SQLite backend with a real interrupted read.
+RUN c++ -std=c++14 -UNDEBUG -D__USE_SQLITE__ -I. -I/usr/include/lua5.1 \
+      -ffunction-sections -fdata-sections /src/jamera/tests/test-sqlite-cursor.cpp databasesqlite.cpp \
+      -Wl,--gc-sections -lsqlite3 -lboost_system -o /tmp/test-sqlite-cursor && /tmp/test-sqlite-cursor
+
 # ============================================================================
 # Stage 2 — runtime
 # ----------------------------------------------------------------------------

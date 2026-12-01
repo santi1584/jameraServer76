@@ -27,8 +27,7 @@ def test_binary_house_read_failure_exits_and_recovers(server_control, connect):
         sql(f"UPDATE players SET posx={entry.x},posy={entry.y},posz={entry.z} WHERE id=9403")
         sql("RENAME TABLE map_store TO test_held_map_store")
         try:
-            before = server_control.logs()
-            compose("start", "otserv", env_overrides=env)
+            compose("up", "-d", "--no-deps", "--no-build", "--force-recreate", "otserv", env_overrides=env)
             cid = compose("ps", "-aq", "otserv", env_overrides=env, capture=True).strip()
             deadline = time.monotonic() + STARTUP_TIMEOUT
             while subprocess.check_output(["docker", "inspect", "-f", "{{.State.Running}}", cid],
@@ -41,7 +40,7 @@ def test_binary_house_read_failure_exits_and_recovers(server_control, connect):
                 else:
                     raise AssertionError("world admitted a login with unreadable binary house items")
             assert int(subprocess.check_output(["docker", "wait", cid], text=True)) != 0
-            startup = server_control.logs().removeprefix(before)
+            startup = server_control.logs()
             assert "Unable to load persisted map items" in startup
             assert "[Server Save]" not in startup
         finally:
