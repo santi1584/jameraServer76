@@ -80,6 +80,55 @@ jobs:
           JAMERA_TEST_NO_BUILD: '1'
         run: tests/run-integration-tests.sh -v
 
+  sanitizer:
+    name: AddressSanitizer and UndefinedBehaviorSanitizer
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      JAMERA_TEST_PROJECT: jamera-sanitizer
+      JAMERA_TEST_NO_BUILD: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          build-args: SANITIZE=1
+          cache-from: type=gha,scope=otserv-sanitizer-amd64
+          cache-to: type=gha,scope=otserv-sanitizer-amd64,mode=max
+          tags: jamera-sanitizer-otserv:latest
+          load: true
+      - name: Check both runtimes and run the wire suite
+        run: |
+          docker run --rm --entrypoint ldd jamera-sanitizer-otserv /app/otserv > "$RUNNER_TEMP/otserv-ldd"
+          grep -E 'libasan.* => /' "$RUNNER_TEMP/otserv-ldd"
+          grep -E 'libubsan.* => /' "$RUNNER_TEMP/otserv-ldd"
+          # Exercise initialization before main independently of maps and SQL.
+          docker run --rm --entrypoint bash jamera-sanitizer-otserv -ec '
+            for attempt in {1..20}; do
+              echo "instrumented startup $attempt"
+              ASAN_OPTIONS=verbosity=1 /app/otserv --help > /tmp/probe 2>&1 || {
+                cat /tmp/probe
+                exit 1
+              }
+              grep -q "^Usage: otserv" /tmp/probe
+            done'
+          python -m pip install -r tests/integration/requirements.txt
+          bash tests/test-sanitizer-reports.sh
+          export JAMERA_TEST_SANITIZER_REPORTS="$RUNNER_TEMP/sanitizer-reports"
+          sudo install -d -o 1000 -g 1000 -m 755 "$JAMERA_TEST_SANITIZER_REPORTS"
+          JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py
+          tests/run-integration-tests.sh -v
+      - name: Check reports from every server container
+        if: always()
+        run: |
+          sudo bash tests/check-sanitizer-reports.sh "$RUNNER_TEMP/sanitizer-reports"
+
   profile-world:
     name: Paired native world startup measurements
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'profile-world')

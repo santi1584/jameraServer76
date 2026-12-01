@@ -38,7 +38,14 @@ case "$JAMERA_TEST_WORLD" in
   *) echo "JAMERA_TEST_WORLD must be small or full" >&2; exit 2 ;;
 esac
 
-compose() { docker compose -p "$JAMERA_TEST_PROJECT" -f "$COMPOSE_FILE" "$@"; }
+compose_files=(-f "$COMPOSE_FILE")
+if [[ -n "${JAMERA_TEST_SANITIZER_REPORTS:-}" ]]; then
+  export JAMERA_TEST_COMPOSE_OVERLAY="$ROOT/docker/docker-compose.sanitizer.yml"
+fi
+if [[ -n "${JAMERA_TEST_COMPOSE_OVERLAY:-}" ]]; then
+  compose_files+=(-f "$JAMERA_TEST_COMPOSE_OVERLAY")
+fi
+compose() { docker compose -p "$JAMERA_TEST_PROJECT" "${compose_files[@]}" "$@"; }
 log() { echo "[integration] $*"; }
 
 if ! "$PYTHON" -c 'import pytest' 2>/dev/null; then
