@@ -139,10 +139,6 @@ if(NpcHandler == nil) then
 	
 	-- Function used to change the focus of this npc. 
 	function NpcHandler:changeFocus(newFocus)
-		if self.lastHintRecipient and self.lastHintRecipient ~= newFocus then
-			doPlayerSendNpcKeywordHints(self.lastHintRecipient, {})
-			self.lastHintRecipient = nil
-		end
 		self.focus = newFocus
 		self:updateFocus()
 	end
@@ -265,7 +261,6 @@ if(NpcHandler == nil) then
 	
 	-- Greets a new player. 
 	function NpcHandler:greet(cid)
-		local greeting
 		if(cid ~= 0) then
 			local callback = self:getCallback(CALLBACK_GREET)
 			if(callback == nil or callback(cid)) then
@@ -274,7 +269,6 @@ if(NpcHandler == nil) then
 					local parseInfo = { [TAG_PLAYERNAME] = getPlayerName(cid) }
 					msg = self:parseMessage(msg, parseInfo)
 					self:say(msg)
-					greeting = msg
 				else
 					return
 				end
@@ -283,7 +277,6 @@ if(NpcHandler == nil) then
 			end
 		end
 		self:changeFocus(cid)
-		if greeting then self:offerReplyTopics(cid, greeting) end
 	end
 	
 	-- Handles onCreatureAppear events. If you with to handle this yourself, please use the CALLBACK_CREATURE_APPEAR callback.
@@ -338,10 +331,6 @@ if(NpcHandler == nil) then
 			
 			if(NPCHANDLER_TALKDELAY == TALKDELAY_ONTHINK and self.talkDelay.time ~= nil and self.talkDelay.message ~= nil and os.time() >= self.talkDelay.time) then
 				selfSay(self.talkDelay.message)
-				if self.talkDelay.hintRecipient and self.talkDelay.hintRecipient == self.focus then
-					self:sendReplyTopics(self.focus, self.talkDelay.message)
-				end
-				self.talkDelay.hintRecipient = nil
 				self.talkDelay.time = nil
 				self.talkDelay.message = nil
 			end
@@ -431,31 +420,6 @@ if(NpcHandler == nil) then
 	end
 	
 	
-	function NpcHandler:sendReplyTopics(cid, message)
-		local words, included = {}, {}
-		local lower = string.lower(message)
-		for _, topic in ipairs(self.hintTopics) do
-			if not included[topic] and string.find(lower, '%f[%w]' .. topic .. '%f[%W]') then
-				words[#words + 1] = topic
-				included[topic] = true
-				if #words == 24 then break end
-			end
-		end
-		if #words > 0 or self.lastHintRecipient == cid then
-			doPlayerSendNpcKeywordHints(cid, words)
-			self.lastHintRecipient = #words > 0 and cid or nil
-		end
-	end
-
-	function NpcHandler:offerReplyTopics(cid, message)
-		if not self.hintTopics or cid ~= self.focus then return end
-		if NPCHANDLER_TALKDELAY == TALKDELAY_NONE then
-			self:sendReplyTopics(cid, message)
-		elseif self.talkDelay.message == message then
-			self.talkDelay.hintRecipient = cid
-		end
-	end
-
 	-- Makes the npc represented by this instance of NpcHandler say something. 
 	--	This implements the currently set type of talkdelay.
 	--	shallDelay is a boolean value. If it is false, the message is not delayed. Default value is true.
@@ -467,7 +431,6 @@ if(NpcHandler == nil) then
 			selfSay(message)
 			return
 		end
-		self.talkDelay.hintRecipient = nil
 		self.talkDelay.message = message
 		self.talkDelay.time = os.time()+self.talkDelayTime
 	end

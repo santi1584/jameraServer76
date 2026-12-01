@@ -22,6 +22,7 @@
 #ifndef __OTSERV_PROTOCOL76_H__
 #define __OTSERV_PROTOCOL76_H__
 
+#include <atomic>
 #include <string>
 #include "protocol.h"
 #include "enums.h"
@@ -332,7 +333,8 @@ private:
 	bool m_debugAssertSent;
 	bool m_acceptPackets;
 	bool m_requestedCapabilities = false;
-	bool m_acceptsNpcHints = false;
+	bool m_offeredNpcHints = false;
+	std::atomic<bool> m_subscribedNpcHints{false};
 };
 
 #endif

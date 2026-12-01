@@ -25,17 +25,21 @@ def test_quentin_hints_follow_public_replies_and_focus(connect, server_control):
                                 "enableNpcShopWindow": False}):
         first = connect("Temple Visitor", login_trailer=MARKER)
         npc = quentin_id(first)
+        assert first.initial_state().capabilities == 4
+        first.send(b"\xea\x01")
         first.say("hi")
         hints(first, npc, ["help"])
-        assert first.initial_state().capabilities == 4
 
-        queued = connect("Test Two", login_trailer=MARKER)
+        queued = connect("Topic Visitor", account=7601, login_trailer=MARKER)
         assert quentin_id(queued) == npc
+        queued.send(b"\xea\x01")
         queued.say("hi")
         queued.wait_update("speech", lambda event: event.name == "Quentin", timeout=10)
         no_hints_before_own_speech(queued, "waiting for my turn")
         first.say("help")
         hints(first, npc, ["gold", "equipment"])
+        first.say("heal")
+        hints(first, npc, ["help"])
         first.say("gold")
         hints(first, npc, ["gold", "spiders", "rats", "monsters", "money"])
         first.say("bye")
@@ -44,8 +48,16 @@ def test_quentin_hints_follow_public_replies_and_focus(connect, server_control):
         queued.say("bye")
         hints(queued, npc, [])
 
-        stock = connect("Test Three")
+        stock = connect("Topic Witness", account=7601)
         assert quentin_id(stock) == npc
         stock.say("hi")
         stock.wait_update("speech", lambda event: event.name == "Quentin", timeout=10)
         no_hints_before_own_speech(stock, "ordinary stock chat")
+        stock.say("bye")
+        stock.wait_update("speech", lambda event: event.name == "Quentin", timeout=10)
+        # A client that understands only capability discovery also remains compatible.
+        legacy = connect("Topic Witness", account=7601, login_trailer=MARKER)
+        assert legacy.initial_state().capabilities == 4
+        legacy.say("hi")
+        legacy.wait_update("speech", lambda event: event.name == "Quentin", timeout=10)
+        no_hints_before_own_speech(legacy, "older negotiated client")

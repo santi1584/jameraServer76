@@ -616,6 +616,11 @@ void Protocol76::parsePacket(NetworkMessage &msg)
 		parseThrow(msg);
 		break;
 
+	case 0xEA: // Explicit per-connection subscription for understood NPC hints.
+		if(m_requestedCapabilities && msg.getMessageLength() - msg.getReadPos() == 1)
+			m_subscribedNpcHints.store(msg.GetByte() == 1);
+		break;
+
 	case 0x7A: // npc shop: buy item
 		parseShopBuy(msg);
 		break;
@@ -1856,7 +1861,7 @@ void Protocol76::sendCloseTrade()
 
 void Protocol76::sendNpcKeywordHints(uint32_t npcId, const std::vector<std::string>& words)
 {
-	if(!m_acceptsNpcHints || !g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS))
+	if(!m_offeredNpcHints || !m_subscribedNpcHints.load() || !g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS))
 		return;
 	NetworkMessage_ptr msg = getOutputBuffer();
 	if(!msg)
@@ -2194,8 +2199,8 @@ void Protocol76::sendAddCreature(const Creature* creature, bool isLogin)
 					uint32_t features = g_config.getBool(ConfigManager::NPC_SHOP_WINDOW) ? 1u : 0u;
 					if(g_config.getBool(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))
 						features |= 2u;
-					m_acceptsNpcHints = g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS);
-					if(m_acceptsNpcHints)
+					m_offeredNpcHints = g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS);
+					if(m_offeredNpcHints)
 						features |= 4u;
 					msg->AddByte(0xE9);
 					msg->AddByte(1); // capabilities version
