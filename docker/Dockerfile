@@ -135,8 +135,7 @@ RUN test -f /opt/route/libotserver_ffi.a \
 # Tiny image with only the shared libraries the binary actually needs to load
 # at startup. No compilers, no headers, no source. Runs as a non-root user
 # with a read-only root filesystem and all Linux capabilities dropped (see
-# docker-compose.yml). Network egress is also blocked at the compose level so
-# even if a Lua script tried to phone home, the syscall just fails.
+# docker-compose.yml).
 # ============================================================================
 FROM ${UBUNTU_IMAGE} AS runtime
 
