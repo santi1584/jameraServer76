@@ -92,7 +92,7 @@ RUN case "$SANITIZE" in \
 
 # Exercise actual deferred commit rejection before packaging the runtime.
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
-      -lsqlite3 -o /tmp/test-db-transaction && /tmp/test-db-transaction
+      -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
 
 # ============================================================================
 # Stage 2 — runtime
