@@ -12,7 +12,7 @@ The runner builds the image from `docker/Dockerfile`, starts
 `docker/docker-compose.test.yml` under its own compose project, waits until
 the server accepts logins, runs pytest, prints the server and database logs
 if anything fails, and removes the stack (`JAMERA_TEST_KEEP=1` keeps it).
-The first build takes several minutes, more under emulation on ARM.
+The first native build takes several minutes on either amd64 or arm64.
 
 The default test world has 1,089 walkable tiles and a town 3 temple at
 (128, 128, 7). The fixture in `fixtures/small-world/` is mounted read-only

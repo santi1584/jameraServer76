@@ -17,25 +17,31 @@ jobs:
         run: tests/run-lua-tests.sh
 
   server-build:
-    name: otserv Docker build
-    runs-on: ubuntu-latest
+    name: otserv Docker build${{ matrix.suffix }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04, suffix: ''}
+          - {arch: arm64, runner: ubuntu-24.04-arm, suffix: ' (arm64)'}
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Build the amd64 integration image
+      - name: Build the native integration image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: docker/Dockerfile
-          platforms: linux/amd64
+          platforms: linux/${{ matrix.arch }}
           # Compose's default image for project jamera-ci, service otserv.
           tags: jamera-ci-otserv:latest
-          cache-from: type=gha,scope=otserv-amd64
-          cache-to: type=gha,scope=otserv-amd64,mode=max
+          cache-from: type=gha,scope=otserv-${{ matrix.arch }}
+          cache-to: type=gha,scope=otserv-${{ matrix.arch }},mode=max
           outputs: type=docker,dest=${{ runner.temp }}/otserv.tar
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: otserv-amd64
+          name: otserv-${{ matrix.arch }}
           path: ${{ runner.temp }}/otserv.tar
           if-no-files-found: error
           retention-days: 1
@@ -51,15 +57,19 @@ jobs:
         run: bash tests/test-migrations.sh
 
   integration-tests:
-    name: End-to-end tests (${{ matrix.world }} world)
+    name: End-to-end tests (${{ matrix.world }} world)${{ matrix.suffix }}
     needs: server-build
     strategy:
       fail-fast: false
       matrix:
         world: [small, full]
+        arch: [amd64, arm64]
+        include:
+          - {arch: amd64, runner: ubuntu-24.04, suffix: ''}
+          - {arch: arm64, runner: ubuntu-24.04-arm, suffix: ' (arm64)'}
     env:
       JAMERA_TEST_WORLD: ${{ matrix.world }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -70,10 +80,14 @@ jobs:
         run: python -m pip install -r tests/integration/requirements.txt
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: otserv-amd64
+          name: otserv-${{ matrix.arch }}
           path: ${{ runner.temp }}
       - name: Load the image from the build job
-        run: docker load -i "$RUNNER_TEMP/otserv.tar"
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          docker load -i "$RUNNER_TEMP/otserv.tar"
+          test "$(docker image inspect --format '{{.Architecture}}' jamera-ci-otserv)" = "$EXPECTED_ARCH"
       - name: Run integration tests
         env:
           JAMERA_TEST_PROJECT: jamera-ci

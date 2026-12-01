@@ -33,7 +33,7 @@ services:
     networks:
       otserv-test-net:
         # Static address for the same reason as in docker-compose.yml
-        # (service-name DNS is unreliable under qemu on arm64).
+        # to keep the integration database address predictable.
         ipv4_address: ${JAMERA_TEST_SUBNET_PREFIX:?set JAMERA_TEST_SUBNET_PREFIX, e.g. 172.29.171}.10
     security_opt:
       - no-new-privileges:true
@@ -61,7 +61,6 @@ services:
       - /backups
 
   otserv:
-    platform: linux/amd64
     entrypoint: ["/bin/bash", "/start-test-server.sh"]
     volumes:
       - ../tests/integration/fixtures/small-world:/test-world:ro

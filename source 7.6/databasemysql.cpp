@@ -50,7 +50,11 @@ DatabaseMySQL::DatabaseMySQL()
 	}
 
 	// automatic reconnect
+#if MYSQL_VERSION_ID >= 80000 && !defined(MARIADB_BASE_VERSION)
+	bool reconnect = true;
+#else
 	my_bool reconnect = true;
+#endif
 	mysql_options(&m_handle, MYSQL_OPT_RECONNECT, &reconnect);
 
 	// connects to database

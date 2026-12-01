@@ -32,8 +32,8 @@ Only the otserv container's `7171` is exposed to the host, and only on
 Before rebuilding an existing world, read the [upgrade notes](../docs/upgrades.md).
 
 You'll need [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-or a compatible engine. Tested on Intel macOS, should also work on Linux
-and Apple-silicon macOS (via the amd64 emulation Docker Desktop provides).
+or a compatible engine. Compose builds a native Linux image for amd64 or arm64.
+The same MariaDB volume and backup procedure apply on both architectures.
 
 ```bash
 git clone https://github.com/santi1584/jameraServer76.git
@@ -200,13 +200,12 @@ modern gcc/g++:
   bool→pointer conversion even with `-fpermissive`. Changed to
   `return NULL;`.
 
-The Dockerfile passes `-std=c++14 -fpermissive
--Wno-deprecated-declarations` and `-pthread` so the rest of the 2017
-source compiles cleanly against Ubuntu 18.04's toolchain.
+Both image modes compile with `-std=c++14 -Wno-deprecated-declarations`
+and link with `-pthread`. The compiler rejects invalid C++ conversions.
 
 CI pins the Ubuntu base by digest and caches both stages' layers in GitHub
-Actions. A cold build still downloads Bionic packages. The integration job
-loads the image archive from the build job and runs Compose with
+Actions. A cold build downloads Ubuntu 24.04 packages. The integration job
+loads its architecture’s image archive from the build job and runs Compose with
 `--no-build`, including when a test recreates the server. The archive is
 kept for one day. After it expires, rerun the full workflow to build a new
 archive. Local Compose builds use the local Docker cache.
@@ -223,8 +222,5 @@ when otserv started. The compose file uses a healthcheck-gated
 mapping in `docker-compose.yml` (the `ports:` line; container side stays
 7171).
 
-**Build fails during compile.** The source is from 2017; modern gcc may
-flag warnings as errors in stricter modes. The Dockerfile already passes
-`-fpermissive -Wno-deprecated-declarations` to soften that. If you hit a
-new failure, run `./build.sh` so the full output is captured to
-`build.log`.
+**Build fails during compile.** Run `./build.sh` to capture the compiler
+command and first error in `build.log`.
