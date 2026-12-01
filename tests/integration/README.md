@@ -109,3 +109,12 @@ Create an empty report directory writable by container UID 1000, then run
 `JAMERA_TEST_PROJECT=jamera-sanitizer JAMERA_TEST_NO_BUILD=1 JAMERA_TEST_SANITIZER_REPORTS=/absolute/path/to/reports tests/run-integration-tests.sh -v`.
 Inspect that directory after teardown. ASan and UBSan write findings there
 even when an individual test recreates the server. CI fails on any report.
+
+### Comparing startup memory
+
+Apply the `profile-world` label to a pull request before pushing the revision to
+measure. CI runs its merge image and base image on the same amd64 runner. For
+each map the job alternates three cold-process starts per revision, each with a
+fresh database volume and a decoded game login. The log reports map loading
+time, time to login, container memory, process RSS and the process high-water
+mark. Later starts can use the runner's filesystem cache.

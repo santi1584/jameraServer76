@@ -636,7 +636,7 @@ uint32_t MoveEvent::AddItemField(Item* item, Item* tileItem, const Position& pos
 {
 	if(MagicField* field = item->getMagicField()){
 		Tile* tile = item->getTile();
-		for(CreatureVector::iterator cit = tile->creatures.begin(); cit != tile->creatures.end(); ++cit){
+		for(CreatureVector::const_iterator cit = tile->getCreatures().begin(); cit != tile->getCreatures().end(); ++cit){
 			field->onStepInField(*cit);
 		}
 

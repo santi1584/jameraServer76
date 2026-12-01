@@ -87,7 +87,15 @@ bool DatabaseSQLite::beginTransaction()
 
 bool DatabaseSQLite::rollback()
 {
-	return executeQuery("ROLLBACK");
+	boost::recursive_mutex::scoped_lock lockClass(sqliteLock);
+	if(!m_connected)
+		return false;
+	if(sqlite3_get_autocommit(m_handle))
+		return true;
+	if(sqlite3_exec(m_handle, "ROLLBACK", NULL, NULL, NULL) == SQLITE_OK)
+		return true;
+	std::cout << "SQLite rollback failed: " << sqlite3_errmsg(m_handle) << std::endl;
+	return false;
 }
 
 bool DatabaseSQLite::commit()
@@ -125,7 +133,7 @@ bool DatabaseSQLite::executeQuery(const std::string &query)
 {
 	boost::recursive_mutex::scoped_lock lockClass(sqliteLock);
 
-	if(!m_connected)
+	if(!m_connected || !recoverTransaction())
 		return false;
 
 	#ifdef __DEBUG_SQL__
@@ -160,7 +168,7 @@ DBResult* DatabaseSQLite::storeQuery(const std::string &query)
 {
 	boost::recursive_mutex::scoped_lock lockClass(sqliteLock);
 
-	if(!m_connected)
+	if(!m_connected || !recoverTransaction())
 		return NULL;
 
 	#ifdef __DEBUG_SQL__
