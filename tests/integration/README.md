@@ -101,3 +101,12 @@ To run pytest against a stack that is already up (for example one started
 with `JAMERA_TEST_KEEP=1`), set `JAMERA_TEST_PORT` and run `python3 -m pytest`
 from this directory. Tests that use `server_control` also need
 `JAMERA_TEST_COMPOSE_PROJECT` and `JAMERA_TEST_COMPOSE_FILE`.
+
+### Comparing startup memory
+
+Apply the `profile-world` label to a pull request before pushing the revision to
+measure. CI runs its merge image and base image on the same amd64 runner. For
+each map the job alternates three cold-process starts per revision, each with a
+fresh database volume and a decoded game login. The log reports map loading
+time, time to login, container memory, process RSS and the process high-water
+mark. Later starts can use the runner's filesystem cache.
