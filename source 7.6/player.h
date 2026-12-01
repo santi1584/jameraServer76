@@ -134,22 +134,15 @@ public:
 
 	static uint64_t getExpForLevel(int32_t level)
 	{
-        std::string ExpFormulaType = g_config.getString(ConfigManager::TYPE_FORMULA);
-		
-        level--;
-        if(ExpFormulaType == "original"){
-            return ((50ULL * level * level * level) - (150ULL * level * level) + (400ULL * level))/3ULL;        
-        }
-        
-        else if(ExpFormulaType == "tibianic"){
-            return (level * 35ULL) * (level * level * level) / 500ULL + 10ULL * level;
-        }    
-        
-        else if(ExpFormulaType == "mastercores"){
-            return ((level * 50ULL) * (level * level * level) / 500ULL)+10ULL;
-        }
-    }         
-            
+		const std::string& formula = g_config.getString(ConfigManager::TYPE_FORMULA);
+		--level;
+		if(formula == "tibianic")
+			return (level * 35ULL) * (level * level * level) / 500ULL + 10ULL * level;
+		if(formula == "mastercores")
+			return ((level * 50ULL) * (level * level * level) / 500ULL) + 10ULL;
+		return ((50ULL * level * level * level) - (150ULL * level * level) + (400ULL * level)) / 3ULL;
+	}
+
 	/*static uint64_t getExpForLevel(int32_t level)
 	{
 		level--;

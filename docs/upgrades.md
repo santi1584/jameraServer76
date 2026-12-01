@@ -43,3 +43,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+- Set `ExpFormulaType` to `original`, `tibianic` or `mastercores`. An unsupported name now refuses startup or reload. The default and the three existing experience formulas are preserved.

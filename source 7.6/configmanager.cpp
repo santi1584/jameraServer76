@@ -23,7 +23,7 @@
 #include "configmanager.h"
 #include <iostream>
 
-ConfigManager::ConfigManager()
+ConfigManager::ConfigManager() : L(NULL)
 {
 	m_isLoaded = false;
 
@@ -38,19 +38,25 @@ ConfigManager::~ConfigManager()
 
 bool ConfigManager::loadFile(const std::string& _filename)
 {
-	if(L)
-		lua_close(L);
+	lua_State* candidate = lua_open();
+	if(!candidate)
+		return false;
 
-	L = lua_open();
-
-	if(!L) return false;
-
-	if(luaL_dofile(L, _filename.c_str()))
-	{
-		lua_close(L);
-		L = NULL;
+	if(luaL_dofile(candidate, _filename.c_str())){
+		lua_close(candidate);
 		return false;
 	}
+
+	const std::string formula = getGlobalString(candidate, "ExpFormulaType", "original");
+	if(formula != "original" && formula != "tibianic" && formula != "mastercores"){
+		std::cerr << "Invalid ExpFormulaType. Choose original, tibianic or mastercores." << std::endl;
+		lua_close(candidate);
+		return false;
+	}
+
+	if(L)
+		lua_close(L);
+	L = candidate;
 
 	// parse config
 	if(!m_isLoaded) // info that must be loaded one time (unless we reset the modules involved)
@@ -164,7 +170,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confBool[SPELLS_ORANGE] = getGlobalBoolean(L, "spellTalkInOrange", false);
 	m_confString[SERVER_PRIORITY] = getGlobalString(L, "serverPriority", "aboveNormal");
 	m_confBool[FREE_PREMIUM] = getGlobalBoolean(L, "freePremium", false);
-    m_confString[TYPE_FORMULA] = getGlobalString(L, "ExpFormulaType", "original");
+    m_confString[TYPE_FORMULA] = formula;
 	
 	// Real Tibia Save System part
 	m_confBool[ENABLE_SERVER_SAVE] = getGlobalBoolean(L, "enableServerSave", false);
