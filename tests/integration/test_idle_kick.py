@@ -3,6 +3,7 @@ returns to its login screen) and the character leaves the world."""
 
 import os
 
+from test_walk import step_somewhere
 from tibia76 import Direction
 
 
@@ -27,5 +28,7 @@ def test_idle_player_is_disconnected(connect, server_control):
         again = connect("Idle Test 1")
         blocker = connect("Idle North Guard")
         assert blocker.position == again.position.moved(Direction.NORTH)
-        again.move(Direction.NORTH)
-        again.wait_for_self_move(10)
+        start = again.position
+        direction, step = step_somewhere(again)
+        assert direction != Direction.NORTH
+        assert step.from_pos == start and step.to_pos == start.moved(direction)
