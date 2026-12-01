@@ -77,6 +77,9 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(connect, server_
         compose("start", "otserv", env_overrides=env)
         wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
     # Force serialization of the recovered in-memory snapshot.
+    assert "760051\t19" in original.splitlines()
+    server_control.sql("UPDATE global_storage SET value=27 WHERE `key`=760051")
+    assert server_control.sql("SELECT * FROM global_storage ORDER BY `key`") != original
     admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
     try:
         admin.say("/closeserver")
