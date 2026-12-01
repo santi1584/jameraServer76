@@ -17,6 +17,7 @@ import contextlib
 import os
 import subprocess
 import time
+from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 import pytest
@@ -146,13 +147,29 @@ class ServerControl:
 
     def logs(self) -> str:
         """Output of the current otserv container."""
-        return self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
+        output = self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
+        return output + self._sanitizer_stderr()
+
+    def _sanitizer_stderr(self) -> str:
+        root = os.environ.get("JAMERA_TEST_SANITIZER_REPORTS")
+        if not root:
+            return ""
+        cid = subprocess.check_output(
+            [*self.command, "ps", "-aq", "otserv"], text=True, timeout=10).strip()
+        if not cid:
+            return ""
+        # Docker keeps stdout for each start of a container. The instrumented
+        # entrypoint writes the other stream directly to a persistent file.
+        paths = Path(root).glob(f"run.{cid[:12]}.*/stderr")
+        return "".join(path.read_text(errors="replace") for path in
+                       sorted(paths, key=lambda path: path.stat().st_mtime_ns))
 
     def recent_logs(self) -> str:
         try:
-            return subprocess.check_output(
+            output = subprocess.check_output(
                 [*self.command, "logs", "--no-color", "--tail=100", "otserv"],
                 stderr=subprocess.STDOUT, text=True, errors="replace", timeout=10)
+            return output + self._sanitizer_stderr()
         except (OSError, subprocess.SubprocessError) as error:
             return f"Could not read otserv logs: {error}"
 
