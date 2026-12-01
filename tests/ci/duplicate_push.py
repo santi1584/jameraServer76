@@ -28,10 +28,14 @@ def covered_by_pull_request(repository, branch, head, api):
                 continue
             active = run["status"] in {"queued", "in_progress"}
             finished = run["status"] == "completed" and run["conclusion"] in {"success", "failure"}
-            if (active or finished) and any(
-                ref["number"] == pr["number"] and ref["base"]["sha"] == base
-                for ref in run["pull_requests"]
-            ):
+            linked = any(ref["number"] == pr["number"] for ref in run["pull_requests"])
+            if not ((active or finished) and linked):
+                continue
+            # The REST run's PR base is live metadata and can change after
+            # execution. The job name is evaluated from that event's own SHA.
+            jobs = api(f"actions/runs/{run['id']}/jobs", per_page=100)
+            if any(job["name"] == f"CI integration commit {merge}"
+                   and job["conclusion"] == "success" for job in jobs["jobs"]):
                 return True
     return False
 

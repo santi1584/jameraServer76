@@ -16,12 +16,13 @@ class CoverageTests(unittest.TestCase):
             "base": {"sha": self.base},
         }
         self.run = {
-            "head_sha": self.head, "event": "pull_request", "status": "in_progress", "conclusion": None,
+            "id": 29, "head_sha": self.head, "event": "pull_request", "status": "in_progress", "conclusion": None,
             "pull_requests": [{"number": 17, "base": {"sha": self.base}}],
         }
         self.routes = {
             "pulls": [self.pr], "git/commits/" + self.head: {"tree": {"sha": "same"}},
             "git/commits/" + self.merge: {"tree": {"sha": "same"}, "parents": [{"sha": self.base}, {"sha": self.head}]},
+            "actions/runs/29/jobs": {"jobs": [{"name": "CI integration commit " + self.merge, "conclusion": "success"}]},
             "actions/workflows/ci.yml/runs": {"workflow_runs": [self.run]},
         }
 
@@ -45,7 +46,9 @@ class CoverageTests(unittest.TestCase):
         self.routes["git/commits/" + self.merge]["tree"]["sha"] = "integration"
         self.assertFalse(self.check())
         self.routes["git/commits/" + self.merge]["tree"]["sha"] = "same"
-        self.run["pull_requests"][0]["base"]["sha"] = "old"
+        # GitHub may update the PR link to the new base after the run. Its
+        # recorded checkout remains the old synthetic merge.
+        self.routes["actions/runs/29/jobs"]["jobs"][0]["name"] = "CI integration commit old"
         self.assertFalse(self.check())
 
     def test_missing_canceled_and_unrelated_runs_keep_all_checks(self):
@@ -54,6 +57,12 @@ class CoverageTests(unittest.TestCase):
         self.run.update(status="in_progress", pull_requests=[{"number": 19, "base": {"sha": self.base}}])
         self.assertFalse(self.check())
         self.routes["actions/workflows/ci.yml/runs"] = {"workflow_runs": []}
+        self.assertFalse(self.check())
+
+    def test_unverified_checkout_keeps_push_checks(self):
+        self.routes["actions/runs/29/jobs"]["jobs"][0]["conclusion"] = None
+        self.assertFalse(self.check())
+        self.routes["actions/runs/29/jobs"]["jobs"] = []
         self.assertFalse(self.check())
 
     def test_reused_branch_name_from_another_repo_is_independent(self):

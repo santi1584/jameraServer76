@@ -5,10 +5,16 @@ on:
     branches: ['**']
   pull_request:
 
+# Retain independent controls and every master run. On a ready PR a newer
+# revision supersedes the older integration result.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+
 jobs:
   duplicate-push:
-    name: Check for an identical PR suite
-    if: github.event_name == 'push' && github.ref != 'refs/heads/master'
+    name: ${{ github.event_name == 'pull_request' && format('CI integration commit {0}', github.sha) || 'Check for an identical PR suite' }}
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,7 +24,11 @@ jobs:
       found: ${{ steps.coverage.outputs.found }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the event's checked-out merge commit
+        if: github.event_name == 'pull_request'
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - id: coverage
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tests/ci/duplicate_push.py >> "$GITHUB_OUTPUT"
