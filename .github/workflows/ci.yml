@@ -190,14 +190,17 @@ jobs:
           load: true
       - name: Require mismatched ABI refusal before game initialization
         run: docker buildx build --platform linux/amd64 --build-arg RUST_ROUTE=1 --target route-abi-mismatch -f docker/Dockerfile .
-      - name: Verify ordinary stock login with the linked library
+      - name: Verify stock login and compare real hanging-item routes
         env:
           JAMERA_EXPECT_ROUTE_ABI: '1'
+          JAMERA_ROUTE_PROFILE: '1'
           JAMERA_TEST_PROJECT: jamera-route
           JAMERA_TEST_NO_BUILD: '1'
         run: |
           python -m pip install -r tests/integration/requirements.txt
-          tests/run-integration-tests.sh -v test_login_world.py
+          for world in small full; do
+            JAMERA_TEST_WORLD="$world" tests/run-integration-tests.sh -vs test_login_world.py test_hanging_route.py
+          done
 
   profile-world:
     name: Paired native world startup measurements

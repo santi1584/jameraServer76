@@ -1277,7 +1277,11 @@ bool Game::playerMoveItem(uint32_t playerId, const Position& fromPos,
 			}
 
 			std::list<Direction> listDir;
-			if(map->getPathTo(player, walkPos, listDir)){
+			const bool found = map->getPathTo(player, walkPos, listDir);
+#ifdef OTSERV_RUST_ROUTE
+			map->compareRustRoute(player, walkPos, found, listDir);
+#endif
+			if(found){
 				Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::playerAutoWalk,
 					this, player->getID(), listDir)));
 

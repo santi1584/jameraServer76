@@ -39,6 +39,14 @@
 #include <iomanip>
 
 #include "items.h"
+#ifdef OTSERV_RUST_ROUTE
+#include <otserver.h>
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdlib>
+#include <cstring>
+#endif
 #include "map.h"
 #include "tile.h"
 #include "combat.h"
@@ -912,6 +920,60 @@ bool Map::getPathTo(const Creature* creature, const Position& destPos,
 
 	return !listDir.empty();
 }
+
+#ifdef OTSERV_RUST_ROUTE
+void Map::compareRustRoute(const Creature* creature, const Position& destination,
+	bool found, const std::list<Direction>& directions)
+{
+	constexpr int radius = 16;
+	constexpr int width = 2 * radius + 1;
+	const Position origin = creature->getPosition();
+	const int goalX = int(destination.x) - int(origin.x) + radius;
+	const int goalY = int(destination.y) - int(origin.y) + radius;
+	if(destination.z != origin.z || goalX < 0 || goalX >= width || goalY < 0 || goalY >= width){
+		std::clog << "[Rust route outside window] " << origin << " -> " << destination << std::endl;
+		return;
+	}
+
+	using Clock = std::chrono::steady_clock;
+	const char* profile = std::getenv("JAMERA_ROUTE_PROFILE");
+	const bool measure = profile && std::strcmp(profile, "1") == 0;
+	const auto start = measure ? Clock::now() : Clock::time_point();
+	std::array<uint8_t, width * width> cells;
+	for(int row = 0; row < width; ++row){
+		for(int col = 0; col < width; ++col){
+			const int x = int(origin.x) + col - radius;
+			const int y = int(origin.y) + row - radius;
+			const Tile* tile = nullptr;
+			if(x >= 0 && x <= 65535 && y >= 0 && y <= 65535)
+				tile = canWalkTo(creature, Position(x, y, origin.z));
+			cells[row * width + col] = tile ? AStarNodes::getTileWalkCost(creature, tile) : OTSERVER_CELL_BLOCKED;
+		}
+	}
+	const auto copied = measure ? Clock::now() : Clock::time_point();
+	std::array<uint8_t, MAX_NODES> steps;
+	const int count = otserver_find_path_7_6(cells.data(), width, width, radius, radius,
+		goalX, goalY, steps.data(), steps.size());
+	const auto searched = measure ? Clock::now() : Clock::time_point();
+	if(count < 0 || size_t(count) > steps.size()){
+		std::clog << "[Rust route error] " << origin << " -> " << destination << " result=" << count << std::endl;
+		return;
+	}
+	if(found != (count > 0) || size_t(count) != directions.size() ||
+		!std::equal(directions.begin(), directions.end(), steps.begin())){
+		std::clog << "[Rust route difference] " << origin << " -> " << destination
+			<< " cpp_found=" << found << " cpp_steps=" << directions.size() << " rust_steps=" << count << std::endl;
+		return;
+	}
+	if(measure){
+		using std::chrono::duration_cast;
+		using std::chrono::microseconds;
+		std::clog << "[Rust route sample] cells=" << cells.size() << " steps=" << count
+			<< " snapshot_us=" << duration_cast<microseconds>(copied - start).count()
+			<< " search_us=" << duration_cast<microseconds>(searched - copied).count() << std::endl;
+	}
+}
+#endif
 
 bool Map::getPathMatching(const Creature* creature, std::list<Direction>& dirList,
 	const FrozenPathingConditionCall& pathCondition, const FindPathParams& fpp)
