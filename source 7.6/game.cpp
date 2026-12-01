@@ -109,11 +109,8 @@ Game::~Game()
 
 void Game::releaseMap()
 {
-	if(map){
-		Houses::getInstance().clear();
-		delete map;
-		map = NULL;
-	}
+	delete map;
+	map = NULL;
 }
 
 void Game::setWorldType(WorldType_t type)
@@ -4510,21 +4507,29 @@ void Game::finishShutdown()
 	Dispatcher::getDispatcher().shutdown();
 	// Elapsed spawn checks can already be in the dispatcher queue.
 	Spawns::getInstance()->clear();
-	// Release the placement reference through the ordinary removal path.
-	// Removing a master may also remove its summons and change this list.
-	while(!listCreature.list.empty()){
-		Creature* creature = listCreature.list.begin()->second;
-		if(!removeCreature(creature)){
-			std::cerr << "[Shutdown] Could not detach creature " << creature->getID() << std::endl;
-			break;
-		}
+	// Player and house saves are complete. Detach placements without running
+	// StepOut scripts or publishing disappearance events in the saved world.
+	for(AutoList<Creature>::listiterator it = listCreature.list.begin(); it != listCreature.list.end(); ++it){
+		Creature* creature = it->second;
+		if(Monster* monster = creature->getMonster())
+			monster->clearCreatureReferences();
+		while(!creature->summons.empty())
+			creature->removeSummon(creature->summons.front());
+		map->removeCreature(creature);
+		creature->removeList();
+		creature->setRemoved();
+		FreeThing(creature);
 	}
+	listCreature.list.clear();
+	for(unsigned int i = 0; i < EVENT_CREATURECOUNT; ++i)
+		checkCreatureVectors[i].clear();
 	cleanup();
 	for(unsigned int bucket = 0; bucket < EVENT_DECAY_BUCKETS; ++bucket){
 		for(DecayList::iterator it = decayItems[bucket].begin(); it != decayItems[bucket].end(); ++it)
 			(*it)->releaseThing2();
 		decayItems[bucket].clear();
 	}
+	Houses::getInstance().clear();
 }
 
 void Game::cleanup()
