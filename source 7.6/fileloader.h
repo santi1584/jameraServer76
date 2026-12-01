@@ -21,6 +21,7 @@
 #ifndef __OTSERV_FILELOADER_H__
 #define __OTSERV_FILELOADER_H__
 
+#include <cstring>
 #include <string>
 #include <stdio.h>
 #include <stdlib.h>
@@ -203,7 +204,7 @@ public:
 		if(size() < (long)sizeof(T)){
 			return false;
 		}
-		ret = *((T*)p);
+		std::memcpy(&ret, p, sizeof(ret));
 		p = p + sizeof(T);
 		return true;
 	}

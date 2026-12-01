@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [Town area export](protocol/town-areas.md) | Generate the web client's music zones offline with `python3 tools/export-town-areas.py --client-zones`. No rebuild is required. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
@@ -18,7 +19,9 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#79, self-targeted use](https://github.com/santi1584/jameraServer76/pull/79) | Enable `allowBattleWindowSelfUse` explicitly to allow a client to target its own character ID with the existing [battle-window operation](protocol/self-target.md). The default is off. |
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
+| [#49, sanitizer checks](https://github.com/santi1584/jameraServer76/pull/49) | The instrumented image is for testing. Ordinary builds keep the existing command set, saved field layout and network wire format. No operator action is required. |
 | [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
+| [#76, batch saves](https://github.com/santi1584/jameraServer76/pull/76) | Large saves now include the last row after a full SQL batch. No migration is needed. A previously omitted row can only be recovered from another copy, such as an earlier backup. |
 | [#22, network replies](https://github.com/santi1584/jameraServer76/pull/22) | The server sends a task's output at the end of that task and enables TCP_NODELAY. Clients receive faster replies using the same protocol. |
 | [#54, global storage](https://github.com/santi1584/jameraServer76/issues/54) | Failed inserts during a global script-storage save retain the previously committed keys in the seed InnoDB database. No migration or configuration change is required. |
 | [#21, periodic saves](https://github.com/santi1584/jameraServer76/pull/21) | The default, `mapSaveFrequence = 0`, keeps house items on the periodic player-save interval. A positive value saves house items on a separate interval in minutes. A crash between saves can lose or duplicate an item moved between a house and a player. |
