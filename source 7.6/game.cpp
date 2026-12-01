@@ -4530,7 +4530,6 @@ void Game::shutdown()
 	if(g_server){
 		g_server->stop();
 	}
-	Logger::writeConsole(LOGTYPE_EVENT, "[Shutdown] Network stopped [done]");
 }
 
 void Game::finishShutdown()

@@ -22,7 +22,7 @@
 
 #include "logger.h"
 #include <boost/date_time/posix_time/posix_time.hpp>
-#include <cstdio>
+#include <mutex>
 #include <iostream>
 #include "tools.h"
 /*
@@ -60,9 +60,12 @@ void Logger::writeConsole(eLogType type, const std::string& message)
         level = "ERROR";
     const std::string stamp = boost::posix_time::to_iso_extended_string(
         boost::posix_time::second_clock::universal_time());
-    FILE* stream = type == LOGTYPE_EVENT ? stdout : stderr;
-    std::fprintf(stream, "%sZ [%s] %s\n", stamp.c_str(), level, message.c_str());
-    std::fflush(stream);
+    const std::string line = stamp + "Z [" + level + "] " + message + "\n";
+    std::ostream& stream = type == LOGTYPE_EVENT ? std::cout : std::cerr;
+    static std::mutex consoleMutex;
+    std::lock_guard<std::mutex> guard(consoleMutex);
+    stream.write(line.data(), line.size());
+    stream.flush();
 }
 
 Logger::Logger()
