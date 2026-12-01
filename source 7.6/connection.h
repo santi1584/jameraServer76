@@ -57,7 +57,8 @@ public:
 	
 	Connection* createConnection(boost::asio::io_service& io_service);
 	void releaseConnection(Connection* connection);
-	void closeAll();
+	void closeAll(Connection* pendingAccept);
+	bool empty();
 	
 protected:
 	

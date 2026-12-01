@@ -299,8 +299,7 @@ bool IOMapOTBM::loadMap(Map* map, const std::string& identifier)
 								item = NULL;
 							}
 							else{
-								tile->__internalAddThing(item);
-								item->__startDecaying();
+								map->addLoadedItem(tile, item);
 								item->loadedOnMap = true;
 							}
 							
@@ -337,8 +336,7 @@ bool IOMapOTBM::loadMap(Map* map, const std::string& identifier)
 									delete item;
 								}
 								else{
-									tile->__internalAddThing(item);
-									item->__startDecaying();
+									map->addLoadedItem(tile, item);
 									item->loadedOnMap = true;
 
 									// TESTING
