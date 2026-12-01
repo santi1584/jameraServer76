@@ -471,69 +471,6 @@ void mainLoader(const CommandLineOptions& command_opts)
 	}
 	std::cout << "[done]" << std::endl;
 	
-    //real tibia save system
-    if(g_config.getBool(ConfigManager::ENABLE_SERVER_SAVE)){
-        int32_t serverSaveHour = g_config.getNumber(ConfigManager::SERVER_SAVE_HOUR);
-        int32_t hours;
-        int32_t minutes;
-        time_t getTime = time(NULL);
-        const tm* timeValues = localtime(&getTime);
-
-        if(timeValues->tm_hour > serverSaveHour)
-        {
-            hours = 24 - (timeValues->tm_hour - serverSaveHour);
-            hours = hours - 1;
-            minutes = 60 - timeValues->tm_min; 
-        }
-        else if(timeValues->tm_hour < serverSaveHour)
-        {
-            hours = (serverSaveHour - timeValues->tm_hour) - 1;
-            minutes = 60 - timeValues->tm_min; 
-        }
-        else{
-            hours = 23;
-            minutes = 60 - timeValues->tm_min; 
-        }
-        
-        uint32_t warnBefore = g_config.getNumber(ConfigManager::SAVE_WARN_BEFORE);
-        uint32_t msToSave;
-        uint32_t time = ((minutes * 60000) + ((hours * 60000) * 60)) - (timeValues->tm_sec * 1000);
-        if(time < (warnBefore * 60000)){
-            warnBefore = 60 - (timeValues->tm_min + 1);
-            msToSave = 60000 - (timeValues->tm_sec * 1000);}
-        else
-            msToSave = (((minutes * 60000) + ((hours * 60000) * 60)) - (warnBefore * 60000)) - (timeValues->tm_sec * 1000);
-        
-        Scheduler::getScheduler().addEvent(createSchedulerTask(msToSave, 
-            boost::bind(&Game::beforeServerSave, &g_game, warnBefore)));
-            
-        std::cout << ":: Server Save in " << hours << " hour(s), " << minutes << " minute(s)" << std::endl;
-    }
-    
-    //simple save system
-    int32_t simpleSaveFrequence = g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
-    if(simpleSaveFrequence > 0){
-        Scheduler::getScheduler().addEvent(createSchedulerTask((simpleSaveFrequence * 60000) - 500, 
-            boost::bind(&Game::callSave, &g_game)));
-    }
-    
-    //map save (houses and their items), separate from the simple save
-    int32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
-    if(mapSaveFrequence > 0){
-        Scheduler::getScheduler().addEvent(createSchedulerTask(mapSaveFrequence * 60000,
-            boost::bind(&Game::callMapSave, &g_game)));
-    }
-    
-    //auto clean system
-    int32_t autoCleanFrequence = g_config.getNumber(ConfigManager::AUTO_CLEAN_FREQUENCE);
-    if(autoCleanFrequence > 0){
-        int32_t cleanWarnBefore = g_config.getNumber(ConfigManager::CLEAN_WARN_BEFORE);
-        if(cleanWarnBefore > 0 && cleanWarnBefore < autoCleanFrequence)
-            Scheduler::getScheduler().addEvent(createSchedulerTask((autoCleanFrequence * 60000) - (cleanWarnBefore * 60000), boost::bind(&Game::cleanGameState, &g_game, cleanWarnBefore, true)));
-        else
-            Scheduler::getScheduler().addEvent(createSchedulerTask(autoCleanFrequence * 60000, boost::bind(&Game::cleanGameState, &g_game, 0, true)));
-    }	
-
 	std::string worldType = g_config.getString(ConfigManager::WORLD_TYPE);
 	if(asLowerCaseString(worldType) == "pvp")
 		g_game.setWorldType(WORLD_TYPE_PVP);
@@ -588,8 +525,76 @@ void mainLoader(const CommandLineOptions& command_opts)
 		std::cerr << "Unable to load global script storage; refusing to open the world." << std::endl;
 		// The loader runs on the dispatcher. Do not run game destructors or
 		// enter the ordinary save-on-shutdown path with an unloaded snapshot.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
 		std::_Exit(EXIT_FAILURE);
 	}
+
+    //real tibia save system
+    if(g_config.getBool(ConfigManager::ENABLE_SERVER_SAVE)){
+        int32_t serverSaveHour = g_config.getNumber(ConfigManager::SERVER_SAVE_HOUR);
+        int32_t hours;
+        int32_t minutes;
+        time_t getTime = time(NULL);
+        const tm* timeValues = localtime(&getTime);
+
+        if(timeValues->tm_hour > serverSaveHour)
+        {
+            hours = 24 - (timeValues->tm_hour - serverSaveHour);
+            hours = hours - 1;
+            minutes = 60 - timeValues->tm_min;
+        }
+        else if(timeValues->tm_hour < serverSaveHour)
+        {
+            hours = (serverSaveHour - timeValues->tm_hour) - 1;
+            minutes = 60 - timeValues->tm_min;
+        }
+        else{
+            hours = 23;
+            minutes = 60 - timeValues->tm_min;
+        }
+
+        uint32_t warnBefore = g_config.getNumber(ConfigManager::SAVE_WARN_BEFORE);
+        uint32_t msToSave;
+        uint32_t time = ((minutes * 60000) + ((hours * 60000) * 60)) - (timeValues->tm_sec * 1000);
+        if(time < (warnBefore * 60000)){
+            warnBefore = 60 - (timeValues->tm_min + 1);
+            msToSave = 60000 - (timeValues->tm_sec * 1000);}
+        else
+            msToSave = (((minutes * 60000) + ((hours * 60000) * 60)) - (warnBefore * 60000)) - (timeValues->tm_sec * 1000);
+
+        Scheduler::getScheduler().addEvent(createSchedulerTask(msToSave,
+            boost::bind(&Game::beforeServerSave, &g_game, warnBefore)));
+
+        std::cout << ":: Server Save in " << hours << " hour(s), " << minutes << " minute(s)" << std::endl;
+    }
+
+    //simple save system
+    int32_t simpleSaveFrequence = g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
+    if(simpleSaveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask((simpleSaveFrequence * 60000) - 500,
+            boost::bind(&Game::callSave, &g_game)));
+    }
+
+    //map save (houses and their items), separate from the simple save
+    int32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
+    if(mapSaveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask(mapSaveFrequence * 60000,
+            boost::bind(&Game::callMapSave, &g_game)));
+    }
+
+    //auto clean system
+    int32_t autoCleanFrequence = g_config.getNumber(ConfigManager::AUTO_CLEAN_FREQUENCE);
+    if(autoCleanFrequence > 0){
+        int32_t cleanWarnBefore = g_config.getNumber(ConfigManager::CLEAN_WARN_BEFORE);
+        if(cleanWarnBefore > 0 && cleanWarnBefore < autoCleanFrequence)
+            Scheduler::getScheduler().addEvent(createSchedulerTask((autoCleanFrequence * 60000) - (cleanWarnBefore * 60000), boost::bind(&Game::cleanGameState, &g_game, cleanWarnBefore, true)));
+        else
+            Scheduler::getScheduler().addEvent(createSchedulerTask(autoCleanFrequence * 60000, boost::bind(&Game::cleanGameState, &g_game, 0, true)));
+    }
+
 	g_game.loadPlayersRecord();
 
 	std::pair<uint32_t, uint32_t> IpNetMask;

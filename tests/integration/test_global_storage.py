@@ -36,7 +36,7 @@ def test_failed_global_storage_save_preserves_previous_keys(connect, server_cont
     assert server_control.logs().count(log_message) > previous_errors
 
 
-def test_unreadable_global_storage_refuses_startup_and_recovers(server_control):
+def test_unreadable_global_storage_refuses_startup_and_recovers(connect, server_control):
     import subprocess
     import time
 
@@ -48,6 +48,7 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(server_control):
     original = server_control.sql("SELECT * FROM global_storage ORDER BY `key`")
     assert original
     compose("stop", "otserv", env_overrides=env)
+    previous_logs = server_control.logs()
     server_control.sql("RENAME TABLE global_storage TO test_previous_global_storage")
     try:
         compose("start", "otserv", env_overrides=env)
@@ -67,12 +68,23 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(server_control):
         else:
             raise AssertionError("world did not exit after a global-storage read error")
         assert int(subprocess.check_output(["docker", "wait", cid], text=True)) != 0
-        assert "Unable to load global script storage" in server_control.logs()
+        new_logs = server_control.logs().removeprefix(previous_logs)
+        assert "Unable to load global script storage" in new_logs
+        assert "[Server Save]" not in new_logs
+        assert "DELETE FROM `global_storage`" not in new_logs
     finally:
         compose("stop", "otserv", env_overrides=env)
         server_control.sql("RENAME TABLE test_previous_global_storage TO global_storage")
         compose("start", "otserv", env_overrides=env)
         wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+    # Force serialization of the recovered in-memory snapshot.
+    admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
+    try:
+        admin.say("/closeserver")
+        admin.wait_for(lambda frame: frame.contains_string("Server is now closed."), 15)
+    finally:
+        admin.say("/openserver")
+        admin.wait_for(lambda frame: frame.contains_string("Server is now open."), 15)
     assert server_control.sql("SELECT * FROM global_storage ORDER BY `key`") == original
 
 
