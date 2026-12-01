@@ -2051,7 +2051,7 @@ bool Game::playerMove(uint32_t playerId, Direction direction)
 	player->stopWalk();
 	int32_t delay = player->getWalkDelay(direction);
 	if(delay > 0){
-		player->setNextAction(OTSYS_TIME() + player->getStepDuration());
+		// onWalk sets the action deadline when a step actually starts.
 		// Fire exactly when the current step ends. When the task runs, playerMove
 		// recomputes the delay from lastStep; if it wakes a millisecond early it
 		// queues itself again for the remaining (smaller, >= 1 ms) delay.

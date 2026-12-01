@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |

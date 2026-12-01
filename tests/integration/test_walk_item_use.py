@@ -57,3 +57,21 @@ def test_stopped_early_inputs_do_not_extend_item_use(connect, measurements):
                  f"two early inputs={[round(t*1000) for t in timings[True]]}, "
                  f"extra median={1000*extra:.1f}")
     assert extra < 0.095, f"early movement extended the item deadline by {extra:.3f}s"
+
+
+def test_early_movement_keeps_longer_item_cooldown(connect, server_control):
+    with server_control.config({"MinActionInterval": 1200}):
+        player = connect("Action Test")
+        backpack = player.initial_state().inventory[3].sprite_id
+        source = Position(0xFFFF, 3, 0)
+        player.use_item(source, backpack, window=2)
+        player.wait_update("container_open", lambda container: container.window == 2)
+        started = time.monotonic()
+        player.close_container(2)
+        player.wait_update("container_close", lambda window: window == 2)
+        direction, _ = step_somewhere(player)
+        player.move(opposite(direction))
+        player.stop_walk()
+        player.use_item(source, backpack, window=2)
+        player.wait_update("container_open", lambda container: container.window == 2)
+        assert time.monotonic() - started >= 1.15
