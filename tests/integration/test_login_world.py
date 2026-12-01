@@ -4,7 +4,7 @@
 import os
 
 
-def test_login_decodes_player_and_inventory(connect, server_control):
+def test_login_decodes_player_and_inventory(connect):
     conn = connect("Wire Test")
     state = conn.initial_state()
     assert state.creatures[conn.player_id].name == conn.character
@@ -18,6 +18,9 @@ def test_login_decodes_player_and_inventory(connect, server_control):
     assert state.stats.level == 1
     assert state.skills == [(10, 0)] * 7
     assert state.effects == [(conn.position, 11)]
-    # Both builds admit the stock client. Only the opt-in binary verifies the FFI ABI.
+
+
+def test_linked_route_abi_matches_the_requested_image(server_control):
+    # The standalone wire test above also works without Compose access.
     expected = os.environ.get("JAMERA_EXPECT_ROUTE_ABI", "0") == "1"
     assert ("[Route shadow] verified ABI 1" in server_control.logs()) == expected
