@@ -5,6 +5,7 @@ function onCreatureSay(cid, speechType, text)
         setSkillRate(student, 6, 3)
         doPlayerAddSkillTry(student, 6, 1, 1)
         doPlayerAddManaSpent(student, 1, 1)
-        selfSay("Training complete.")
+        local invalid = doPlayerAddSkillTry(student, 5.5, 1, 1)
+        selfSay("Training complete. Fractional skill result: " .. invalid)
     end
 end
