@@ -621,7 +621,7 @@ bool IOMapSerialize::loadHouseInfo(Map* map)
 		"h.lastwarning AS lastwarning, l.listid IS NOT NULL AS has_list, "
 		"l.listid AS listid, l.list AS list_text FROM (SELECT 1 AS marker) AS guard "
 		"LEFT JOIN houses AS h ON 1=1 LEFT JOIN players AS p ON p.id=h.owner "
-		"LEFT JOIN house_lists AS l ON l.house_id=h.id AND p.id IS NOT NULL AND p.id<>0 "
+		"LEFT JOIN house_lists AS l ON l.house_id=h.id AND h.id<>0 AND p.id IS NOT NULL AND p.id<>0 "
 		"ORDER BY h.id, l.listid";
 	DBResult* result = db->storeQuery(query.str());
 	if(!result)
