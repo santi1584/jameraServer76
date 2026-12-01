@@ -4491,7 +4491,6 @@ void Game::shutdown()
 {
 	std::cout << "Shutting down server...";
 	
-	Spawns::getInstance()->clear();
 	g_bans.clearTemporaryBans();
 
 	cleanup();
@@ -4506,6 +4505,8 @@ void Game::finishShutdown()
 {
 	Scheduler::getScheduler().shutdown();
 	Dispatcher::getDispatcher().shutdown();
+	// Elapsed spawn checks can already be in the dispatcher queue.
+	Spawns::getInstance()->clear();
 	cleanup();
 }
 
