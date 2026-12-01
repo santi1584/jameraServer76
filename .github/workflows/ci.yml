@@ -45,6 +45,15 @@ jobs:
       - name: Compare compiler warning baselines to the PR base
         if: github.event_name == 'pull_request'
         run: python3 tests/ci/check_warning_baselines.py HEAD^1
+      - name: Compare master push against its previous tip
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! git cat-file -e "$BEFORE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+          fi
+          python3 tests/ci/check_warning_baselines.py "$BEFORE"
       - name: Install Lua 5.1
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Run tests
