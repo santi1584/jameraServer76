@@ -78,6 +78,7 @@ jobs:
   integration-tests:
     name: End-to-end tests (${{ matrix.world }} world)
     needs: server-build
+    if: "!cancelled() && needs.server-build.result == 'success'"
     strategy:
       fail-fast: false
       matrix:
