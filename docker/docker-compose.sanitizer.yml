@@ -1,0 +1,8 @@
+# Layer over the disposable integration stack. Preserve findings across every
+# container recreation, even if the last assertion has already passed.
+services:
+  otserv:
+    entrypoint: ["/bin/bash", "/sanitizer-entrypoint.sh", "/bin/bash", "/start-test-server.sh"]
+    volumes:
+      - ../tests/integration/fixtures/sanitizer-entrypoint.sh:/sanitizer-entrypoint.sh:ro
+      - ${JAMERA_TEST_SANITIZER_REPORTS:?set the report directory}:/sanitizer-reports

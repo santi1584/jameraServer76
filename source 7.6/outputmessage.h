@@ -47,7 +47,8 @@ public:
 	
 	void writeMessageLength()
     {
-        *(uint16_t*)(m_MsgBuf + 2) = m_MsgSize;
+        const uint16_t length = static_cast<uint16_t>(m_MsgSize);
+        std::memcpy(m_MsgBuf + 2, &length, sizeof(length));
         //added header size to the message size
         m_MsgSize = m_MsgSize + 2;
         m_outputBufferStart = 2;
@@ -55,7 +56,8 @@ public:
 
 	void addCryptoHeader()
 	{
-		*(uint16_t*)(m_MsgBuf) = m_MsgSize;
+		const uint16_t length = static_cast<uint16_t>(m_MsgSize);
+		std::memcpy(m_MsgBuf, &length, sizeof(length));
 		m_MsgSize = m_MsgSize + 2;
 		m_outputBufferStart = 0;
 	}

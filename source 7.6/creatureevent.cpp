@@ -364,8 +364,9 @@ uint32_t CreatureEvent::executeOnDie(Creature* creature, Item* corpse)
 		lua_pushnumber(L, cid);
 		lua_pushnumber(L, corpseid);
 
-		m_scriptInterface->callFunction(2);
+		int32_t result = m_scriptInterface->callFunction(2);
 		m_scriptInterface->releaseScriptEnv();
+		return result != LUA_FALSE;
 	}
 	else{
 		std::cout << "[Error] Call stack overflow. CreatureEvent::executeOnDie" << std::endl;
@@ -397,8 +398,9 @@ uint32_t CreatureEvent::executeOnKill(Creature* creature, Creature* target)
 		lua_pushnumber(L, cid);
 		lua_pushnumber(L, targetId);
 
-		m_scriptInterface->callFunction(2);
+		int32_t result = m_scriptInterface->callFunction(2);
 		m_scriptInterface->releaseScriptEnv();
+		return result != LUA_FALSE;
 
 	}
 	else{
