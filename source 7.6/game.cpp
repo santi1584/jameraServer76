@@ -482,9 +482,9 @@ Thing* Game::internalGetThing(Player* player, const Position& pos, int32_t index
 					if(c && c->isGmInvis() && !player->canSeeGmInvis(c))
 					{
 						CreatureVector v;
-						CreatureVector::iterator it;
+						CreatureVector::const_iterator it;
 						Creature* notInvisCreature = NULL;
-						for(it = tile->creatures.begin(); it != tile->creatures.end(); ++it){
+						for(it = tile->getCreatures().begin(); it != tile->getCreatures().end(); ++it){
 							if(!(*it)->isGmInvis() || player->canSeeGmInvis((*it))){
 								notInvisCreature = (*it);
 								break;
@@ -3716,7 +3716,7 @@ bool Game::internalCreatureTurn(Creature* creature, Direction dir)
 				if(!creature->isGmInvis() || tmpPlayer->canSeeGmInvis(creature)){
 					int32_t i = 0;
 					Tile* t = creature->getTile();
-					for(CreatureVector::iterator it = t->creatures.begin(); it != t->creatures.end(); ++it){
+					for(CreatureVector::const_iterator it = t->getCreatures().begin(); it != t->getCreatures().end(); ++it){
 						int32_t itIndex = t->__getIndexOfThing((*it));
 						if(itIndex < stackpos){
 							if((*it)->isGmInvis() && !tmpPlayer->canSeeGmInvis((*it))){
