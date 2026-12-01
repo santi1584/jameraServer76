@@ -115,6 +115,7 @@ void Scheduler::schedulerThread(void* p)
 uint32_t Scheduler::addEvent(SchedulerTask* task)
 {
 	bool do_signal = false;
+	uint32_t eventId;
 	m_eventLock.lock();
 	if(Scheduler::m_threadState == Scheduler::STATE_RUNNING){
 		// check if the event has a valid id
@@ -127,7 +128,8 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 			task->setEventId(m_lastEventId);
 		}
 		// insert the eventid in the list of active events
-		m_eventIds.insert(task->getEventId());
+		eventId = task->getEventId();
+		m_eventIds.insert(eventId);
 
 		// add the event to the queue
 		m_eventList.push(task);
@@ -140,11 +142,14 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 		std::cout << "Scheduler: Added event " << task->getEventId() << std::endl;
 		#endif
 	}
-#ifdef __DEBUG_SCHEDULER__
 	else{
+		m_eventLock.unlock();
+		delete task;
+#ifdef __DEBUG_SCHEDULER__
 		std::cout << "Error: [Scheduler::addTask] Scheduler thread is terminated." << std::endl;
-	}
 #endif
+		return 0;
+	}
 
 	m_eventLock.unlock();
 
@@ -152,7 +157,7 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 		m_eventSignal.notify_one();
 	}
 
-	return task->getEventId();
+	return eventId;
 }
 
 bool Scheduler::stopEvent(uint32_t eventid)

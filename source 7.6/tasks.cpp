@@ -119,11 +119,14 @@ void Dispatcher::addTask(Task* task, bool push_front /*= false*/)
 		std::cout << "Dispatcher: Added task" << std::endl;
 		#endif
 	}
-#ifdef __DEBUG_SCHEDULER__
 	else{
+		m_taskLock.unlock();
+		delete task;
+#ifdef __DEBUG_SCHEDULER__
 		std::cout << "Error: [Dispatcher::addTask] Dispatcher thread is terminated." << std::endl;
-	}
 #endif
+		return;
+	}
 
 	m_taskLock.unlock();
 
