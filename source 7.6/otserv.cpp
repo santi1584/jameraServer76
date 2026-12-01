@@ -223,6 +223,7 @@ int main(int argc, char *argv[])
 	sigaction(SIGPIPE, &sigh, NULL);
 #endif
     
+    g_game.startPeriodicTasks();
     Dispatcher::getDispatcher().addTask(createTask(boost::bind(mainLoader, g_command_opts)));
     
     g_loaderSignal.wait(g_loaderUniqueLock);

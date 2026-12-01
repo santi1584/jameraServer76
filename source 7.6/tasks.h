@@ -27,7 +27,7 @@
 
 class Task{
 public:
-	~Task() {}
+	virtual ~Task() = default;
 	
 	void operator()(){
 		m_f();
