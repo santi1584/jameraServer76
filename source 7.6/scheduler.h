@@ -103,6 +103,7 @@ public:
 	bool stopEvent(uint32_t eventId);
 	void stop();
 	void shutdown();
+	void join() { m_thread.join(); }
 	
 	static void schedulerThread(void* p);
 
@@ -122,6 +123,7 @@ protected:
 	std::priority_queue<SchedulerTask*, std::vector<SchedulerTask*>, lessSchedTask > m_eventList;
 	typedef std::set<uint32_t> EventIdSet;
 	EventIdSet m_eventIds;
+	boost::thread m_thread;
 	static SchedulerState m_threadState;
 };
 

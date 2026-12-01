@@ -238,7 +238,8 @@ void Spawns::startup()
 		return;
 		
 	for(NpcList::iterator it = npcList.begin(); it != npcList.end(); ++it){
-        g_game.placeCreature((*it), (*it)->getMasterPos(), false, true);
+		if(!g_game.placeCreature(*it, (*it)->getMasterPos(), false, true))
+			delete *it;
     }
     npcList.clear();
 
@@ -295,9 +296,8 @@ Spawn::~Spawn()
 		it->second = NULL;
 
 		monster->setSpawn(NULL);
-		if(monster->isRemoved()){
-			g_game.FreeThing(monster);
-		}
+		// Every spawnedMap entry owns the reference acquired by spawnMonster.
+		g_game.FreeThing(monster);
 	}
 
 	spawnedMap.clear();

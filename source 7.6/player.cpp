@@ -1495,6 +1495,7 @@ void Player::onCreatureDisappear(const Creature* creature, uint32_t stackpos, bo
 			}
 		}
 		if(!saved){
+			g_game.reportSaveFailure();
 			std::cout << "Error while saving player: " << getName() << std::endl;
 		}
 
