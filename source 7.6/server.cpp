@@ -26,9 +26,10 @@
 #include "server.h"
 #include "connection.h"
 #include "outputmessage.h"
+#include "protocol.h"
 
-Server::Server(uint32_t serverip, uint16_t port)
-: m_io_service()
+Server::Server(boost::asio::io_service& service, uint32_t serverip, uint16_t port)
+: m_io_service(service), m_drainTimer(service), m_pendingAccept(NULL)
 {
 	m_isOpen = true;
 	m_acceptor = NULL;
@@ -56,6 +57,7 @@ void Server::accept()
 		return;
 	}
 	Connection* connection = ConnectionManager::getInstance()->createConnection(m_io_service);
+	m_pendingAccept = connection;
 
 	m_acceptor->async_accept(connection->getHandle(),
 		boost::bind(&Server::onAccept, this, connection,
@@ -88,6 +90,11 @@ void Server::openListenSocket()
 
 void Server::onAccept(Connection* connection, const boost::system::error_code& error)
 {
+	m_pendingAccept = NULL;
+	if(!m_isOpen){
+		delete connection;
+		return;
+	}
 	if(!error){
 		// Game traffic is many small writes; don't let Nagle hold them back
 		// waiting for the client's (possibly delayed) ACK. A failure to set
@@ -101,6 +108,7 @@ void Server::onAccept(Connection* connection, const boost::system::error_code& e
 		accept();
 	}
 	else{
+		delete connection;
 		if(error != boost::asio::error::operation_aborted){
 			m_listenErrors++;
 			PRINT_ASIO_ERROR("Accepting");
@@ -122,14 +130,24 @@ void Server::onAccept(Connection* connection, const boost::system::error_code& e
 
 void Server::stop()
 {
-	m_isOpen = false;
 	OutputMessagePool::getInstance()->stop();
 	m_io_service.post(boost::bind(&Server::onStopServer, this));
 }
 
 void Server::onStopServer()
 {
+	m_isOpen = false;
 	closeListenSocekt();
-	//ConnectionManager::getInstance()->closeAll();
+	ConnectionManager::getInstance()->closeAll(m_pendingAccept);
+	waitForConnections();
 }
 
+void Server::waitForConnections()
+{
+	if(ConnectionManager::getInstance()->empty() && !Protocol::hasLiveProtocols()){
+		m_io_service.stop();
+		return;
+	}
+	m_drainTimer.expires_from_now(boost::posix_time::milliseconds(25));
+	m_drainTimer.async_wait(boost::bind(&Server::waitForConnections, this));
+}

@@ -19,6 +19,13 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9201, 'Walk Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9202, 'Walk Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
+-- Ordinary characters on logout-eligible tiles for the reconnect controls.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9601, 'Takeover Test',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9602, 'Reconnect Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9603, 'Abandon Test',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9604, 'Silent Test',    7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
 -- Output latency tests (test_output_latency.py), one character per test.
 INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
 (9301, 'Latency Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
@@ -47,6 +54,9 @@ VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9501, 101, 10, 2148, 37, 0x0f25);
 
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9701, 'Shutdown Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, health, healthmax, mana, manamax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9510, 'Action Test', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
        (9511, 'Spell Test', 7600, 1, 1, 1, 8, 4200, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3);
@@ -61,12 +71,9 @@ VALUES (9530, 'Rat Hunter', 7600, 1, 1, 1, 26, 232500, 300, 300, 400, 400, 800, 
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9530, 101, 5, 2189, 1, '');
 
--- Ordinary characters on logout-eligible tiles for the reconnect controls.
+-- Keep one walkable neighbour occupied during the idle reconnect test.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
-VALUES (9601, 'Takeover Test',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-       (9602, 'Reconnect Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-       (9603, 'Abandon Test',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
-       (9604, 'Silent Test',    7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 -- Visitor at the shipped druid teacher's spawn.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
