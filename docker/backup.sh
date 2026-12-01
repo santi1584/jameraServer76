@@ -37,20 +37,45 @@ prune() {
 	done
 }
 
-dump_once() {
-	out="$DIR/$DB-$(date -u +%Y%m%dT%H%M%SZ).sql"
+dump_once() (
+	umask 077
+	export LC_ALL=C
+	# Snapshot acquisition and pruning must agree on age. A slower earlier
+	# dump cannot publish last and displace a newer one at BACKUP_KEEP=1.
+	exec 9>>"$DIR/.backup.lock"
+	flock -x 9 || return 1
+	stage=$(mktemp -d "$DIR/.dump-XXXXXXXX") || return 1
+	trap 'rm -rf -- "$stage"' EXIT
+	trap 'exit 1' HUP INT TERM
+	stamp=$(date -u +%Y%m%dT%H%M%SZ) || return 1
 	if mariadb-dump -h "$HOST" -u "$MARIADB_USER" --single-transaction --routines \
-		--default-character-set=utf8mb4 "$DB" > "$out" &&
-		tail -n 1 "$out" | grep -q '^-- Dump completed' &&
-		gzip -f "$out"; then
-		log "wrote $out.gz ($(wc -c < "$out.gz") bytes)"
+		--default-character-set=utf8mb4 "$DB" > "$stage/dump.sql" &&
+		tail -n 1 "$stage/dump.sql" | grep -q '^-- Dump completed' &&
+		gzip "$stage/dump.sql"; then
+		# A rename on the same filesystem exposes only a completed gzip stream.
+		out="$DIR/$DB-$stamp.sql.gz"
+		# Retention may already have pruned the unsuffixed or earlier files.
+		# Fixed-width suffixes sort in publication order within one timestamp.
+		serial=
+		[ ! -e "$out" ] || serial=1
+		for archive in "$DIR/$DB-$stamp"_????????.sql.gz; do
+			[ -f "$archive" ] || continue
+			digits=${archive%.sql.gz}
+			digits=${digits##*_}
+			case "$digits" in *[!0-9]*) continue ;; esac
+			serial=$(expr "$digits" + 1) || return 1
+		done
+		if [ -n "$serial" ]; then
+			out=$(printf '%s/%s-%s_%08d.sql.gz' "$DIR" "$DB" "$stamp" "$serial")
+		fi
+		mv -- "$stage/dump.sql.gz" "$out" || return 1
+		log "wrote $out ($(wc -c < "$out") bytes)"
 		prune
 	else
 		log "ERROR: dump failed, discarding partial file" >&2
-		rm -f -- "$out" "$out.gz"
 		return 1
 	fi
-}
+)
 
 if [ "${1:-}" = "once" ]; then
 	dump_once
