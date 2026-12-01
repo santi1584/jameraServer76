@@ -1,0 +1,32 @@
+"""Stock client strings and the shipped SQL text columns use single-byte Latin-1."""
+
+from uuid import uuid4
+
+from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD, HOST, PORT
+from tibia76 import fetch_character_list
+
+
+def test_latin1_character_name_reaches_stock_client(server_control):
+    name = "Café Visitor"
+    encoded = name.encode("latin-1").hex()
+    original = server_control.sql("SELECT HEX(name) FROM players WHERE id=9403 AND account_id=7601")
+    assert original
+    try:
+        server_control.sql(f"UPDATE players SET name=UNHEX('{encoded}') WHERE id=9403 AND account_id=7601")
+        assert name in fetch_character_list(HOST, PORT, 7601, "test").names
+    finally:
+        server_control.sql(f"UPDATE players SET name=UNHEX('{original}') WHERE id=9403 AND account_id=7601")
+
+
+def test_latin1_waypoint_preserves_wire_bytes(connect, server_control):
+    admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
+    prefix = "ci-encoding-" + uuid4().hex[:8]
+    name = prefix + "é"
+    where = f"name LIKE '{prefix}%'"
+    try:
+        admin.say("/sw " + name)
+        admin.wait_for(lambda frame: frame.contains_string("was sucessfully created.") or
+                       frame.contains_string("please choose another name!"), 10)
+        assert server_control.sql(f"SELECT HEX(name) FROM waypoints WHERE {where}") == name.encode("latin-1").hex().upper()
+    finally:
+        server_control.sql(f"DELETE FROM waypoints WHERE {where}")
