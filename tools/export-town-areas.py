@@ -135,8 +135,20 @@ def export(map_path, houses_path, item_path):
     towns = {}
     tiles = {}
     filename = None
-    for _, parent, kind, props in nodes(map_path, {2, 4, 5, 13, 14}):
-        if kind == 2 and parent in (0, 1):
+    root = False
+    map_data = False
+    for depth, parent, kind, props in nodes(map_path, {0, 1, 2, 4, 5, 13, 14}):
+        if depth == 0:
+            if root or kind not in (0, 1):
+                raise ValueError("invalid OTBM root")
+            version, _, _, _, _ = struct.unpack("<IHHII", props)
+            if version > 2:
+                raise ValueError(f"unsupported OTBM version {version}")
+            root = True
+        elif depth == 1 and kind == 2 and parent in (0, 1):
+            if map_data:
+                raise ValueError("duplicate OTBM map-data node")
+            map_data = True
             filename = house_filename(props)
         elif kind == 4 and parent == 2:
             area_x, area_y, z = struct.unpack("<HHB", props)
@@ -152,6 +164,9 @@ def export(map_path, houses_path, item_path):
             tid, size = struct.unpack_from("<IH", props)
             x, y, floor = struct.unpack("<HHB", props[6 + size:])
             towns[tid] = dict(id=tid, name=props[6:6 + size].decode("latin-1"), temple=dict(x=x, y=y, z=floor))
+
+    if not root or not map_data:
+        raise ValueError("missing OTBM root or map-data node")
 
     house_towns = {}
     if any(house is not None for house in tiles.values()):

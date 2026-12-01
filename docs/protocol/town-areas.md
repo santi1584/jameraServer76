@@ -16,8 +16,8 @@ The export includes house and protection-zone tiles on floors 0 through 7.
 House ownership comes from the town ID in the map's house XML. Other
 protection-zone tiles go to the nearest temple in squared horizontal distance,
 with equal distances resolved by the lower town ID. This is a music-area
-convention. It can assign remote protection zones to a town. Areas contain
-exactly the selected tiles, including gaps between buildings.
+convention. It can assign remote protection zones to a town. Gaps between
+buildings stay uncovered unless their tiles also qualify.
 
 Supply a different OTBM path as the positional argument. The map supplies the
 house filename by default. Override it with `--houses` and pass the server's

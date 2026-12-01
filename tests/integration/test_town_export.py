@@ -5,10 +5,29 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 fixture = runpy.run_path(str(Path(__file__).parent / "fixtures/small-world/generate.py"))
 node = fixture["node"]
+
+
+@pytest.mark.parametrize("data", [b"", bytes(4), bytes(4) + node(0, bytes(16))])
+def test_missing_map_structure_fails_without_emitting_json(tmp_path, data):
+    path = tmp_path / "incomplete.otbm"
+    path.write_bytes(data)
+    result = subprocess.run([sys.executable, str(ROOT / "tools/export-town-areas.py"), str(path)],
+                            capture_output=True)
+    assert result.returncode != 0
+    assert result.stdout == b""
+
+
+def test_valid_map_without_towns_exports_empty_array(tmp_path):
+    path = tmp_path / "empty-world.otbm"
+    path.write_bytes(bytes(4) + node(0, bytes(16), [node(2)]))
+    result = subprocess.run([sys.executable, str(ROOT / "tools/export-town-areas.py"), str(path)],
+                            check=True, capture_output=True)
+    assert json.loads(result.stdout) == {"towns": []}
 
 
 def town(number, name, x):
