@@ -127,12 +127,6 @@
 	<movevent event="StepIn" itemid="446" script="tiles.lua"/>
 	<movevent event="StepOut" itemid="447" script="tiles.lua"/>
 	<movevent event="StepIn" itemid="321" script="tiles.lua"/>
-	<movevent event="StepIn" itemid="416" script="tiles.lua"/>
-	<movevent event="StepOut" itemid="417" script="tiles.lua"/>
-	<movevent event="StepIn" itemid="426" script="tiles.lua"/>
-	<movevent event="StepOut" itemid="425" script="tiles.lua"/>
-	<movevent event="StepIn" itemid="446" script="tiles.lua"/>
-	<movevent event="StepOut" itemid="447" script="tiles.lua"/>
 	<movevent event="StepIn" itemid="3216" script="tiles.lua"/>
 	<movevent event="StepOut" itemid="3217" script="tiles.lua"/>
 	<movevent event="StepIn" itemid="3202" script="tiles.lua"/>
@@ -191,8 +185,6 @@
 	<movevent event="DeEquip" itemid="2357" slot="ring" function="onDeEquipItem" /> -- ring of wishes
 
 			<movevent event="Equip" itemid="2123" slot="ring" function="onEquipItem"/>																		
-		<movevent event="Equip" itemid="2196" slot="necklace" function="onEquipItem"/>																		
-	<movevent event="DeEquip" itemid="2196" slot="necklace" function="onDeEquipItem" /> -- amulet of swiftness
 
 	<movevent event="Equip" itemid="2358" slot="feet" function="onEquipItem" />
 	<movevent event="Equip" itemid="2640" slot="feet" function="onEquipItem" />
@@ -306,7 +298,6 @@
 	<movevent event="AddItem" itemid="1507" function="onAddField" />
 
     <!-- Rings -->
-	<movevent event="Equip" itemid="2123" slot="ring" function="onEquipItem"/>
 	<movevent event="DeEquip" itemid="2123" slot="ring" function="onDeEquipItem"/>
 	
 	<movevent event="Equip" itemid="2208" slot="ring" function="onEquipItem" />
@@ -394,13 +385,6 @@
 	<movevent event="AddItem" itemid="1249" script="onadd_lockeddoor.lua"/>
 	<movevent event="AddItem" itemid="1252" script="onadd_lockeddoor.lua"/>
 
-    <!-- Switch Tiles -->
-	<movevent event="StepIn"  itemid="416" script="switch_tile.lua" />
-	<movevent event="StepOut" itemid="417" script="switch_tile.lua" />
-	<movevent event="StepOut" itemid="425" script="switch_tile.lua" />
-	<movevent event="StepIn"  itemid="426" script="switch_tile.lua" />
-	<movevent event="StepIn"  itemid="446" script="switch_tile.lua" />
-	<movevent event="StepOut" itemid="447" script="switch_tile.lua" />
         <movevent event="StepIn" itemid="293"  script="pitfall.lua" />
     <!-- Traps -->
 	<movevent event="StepIn"  itemid="1510" script="trap.lua" />

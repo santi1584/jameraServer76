@@ -31,4 +31,5 @@ def test_shipped_movement_handlers_are_unambiguous():
 def test_running_world_registers_movement_once(server, server_control):
     assert fetch_character_list(*server, TEST_ACCOUNT, TEST_PASSWORD).characters
     logs = server_control.logs()
+    assert ":: Loading MoveEvents" in logs
     assert "Duplicate move event found:" not in logs
