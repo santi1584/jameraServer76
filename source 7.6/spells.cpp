@@ -2186,6 +2186,13 @@ bool RuneSpell::executeUse(Player* player, Item* item, const PositionEx& posFrom
 	}
 	else{
 		if(function){
+			// Convince requires a monster and Chameleon requires an item.
+			// A self ID cannot designate either, even on an occupied tile.
+			if(creatureId == player->getID()){
+				player->sendCancelMessage(RET_NOTPOSSIBLE);
+				g_game.addMagicEffect(player->getPosition(), NM_ME_PUFF);
+				return false;
+			}
 			result = function(this, player, item, posFrom, posTo);
 		}
 	}

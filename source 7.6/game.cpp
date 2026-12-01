@@ -2479,7 +2479,7 @@ bool Game::playerUseBattleWindow(uint32_t playerId, const Position& fromPos, uin
 		return false;
 	}
 
-	if(creature->getPlayer()){
+	if(creature->getPlayer() && (creature != player || !g_config.getBool(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))){
 		player->sendCancelMessage(RET_DIRECTPLAYERSHOOT);
 		return false;
 	}
@@ -2491,7 +2491,7 @@ bool Game::playerUseBattleWindow(uint32_t playerId, const Position& fromPos, uin
 	}
 
 	Item* item = thing->getItem();
-	if(!item || item->getClientID() != spriteId){
+	if(!item || item->getClientID() != spriteId || (creature == player && !item->isUseable())){
 		player->sendCancelMessage(RET_CANNOTUSETHISOBJECT);
 		return false;
 	}

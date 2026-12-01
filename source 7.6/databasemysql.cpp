@@ -136,7 +136,7 @@ bool DatabaseMySQL::commit()
 
 bool DatabaseMySQL::executeQuery(const std::string &query)
 {
-	if(!m_connected)
+	if(!m_connected || !recoverTransaction())
 		return false;
 
 	#ifdef __DEBUG_SQL__
@@ -169,7 +169,7 @@ bool DatabaseMySQL::executeQuery(const std::string &query)
 
 DBResult* DatabaseMySQL::storeQuery(const std::string &query)
 {
-	if(!m_connected)
+	if(!m_connected || !recoverTransaction())
 		return NULL;
 
 	#ifdef __DEBUG_SQL__
