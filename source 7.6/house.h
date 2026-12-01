@@ -273,6 +273,7 @@ public:
 
 	}
 
+	void clear();
 	House* getHouseByPlayerId(uint32_t playerId);
 
 	bool loadHousesXML(std::string filename);
