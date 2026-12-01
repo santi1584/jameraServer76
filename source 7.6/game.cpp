@@ -200,8 +200,10 @@ void Game::callMapSave()
         return;
 
     uint64_t start = OTSYS_TIME();
-    getMap()->saveMap();
-    std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+    if(getMap()->saveMap())
+        std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+    else
+        std::cerr << "[Map Save] Failed to save map" << std::endl;
 
     uint32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
     if(mapSaveFrequence > 0){
@@ -236,12 +238,14 @@ void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
     //IOPlayer::instance()->clearDeaths();
     
 	//save all players online
+    uint32_t failedPlayers = 0;
     if(savePlayers)
 	{
 		for(AutoList<Player>::listiterator it = Player::listPlayer.list.begin(); it != Player::listPlayer.list.end(); ++it)
 		{
 			(*it).second->loginPosition = (*it).second->getPosition();
-			IOPlayer::instance()->savePlayer((*it).second);
+			if(!IOPlayer::instance()->savePlayer((*it).second))
+				++failedPlayers;
 		}
 	}
 	
@@ -257,9 +261,12 @@ void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
     const bool savedStorage = ScriptEnviroment::saveGameState();
     
     //show message
-    if(!savedHouses || !savedStorage){
+    if(failedPlayers || !savedHouses || !savedStorage){
         reportSaveFailure();
-        std::cerr << "[Server Save] Failed to save " << (!savedHouses ? "houses " : "")
+        std::cerr << "[Server Save] Failed to save ";
+        if(failedPlayers)
+            std::cerr << "players (" << failedPlayers << ") ";
+        std::cerr << (!savedHouses ? "houses " : "")
                   << (!savedStorage ? "global storage" : "") << std::endl;
     }else if(!shutdownSaveFailed){
         std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;

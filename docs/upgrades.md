@@ -42,3 +42,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+- Periodic save logs report refused player or map writes and still schedule the next save. A successful neighboring player save is retained.
