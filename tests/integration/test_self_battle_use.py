@@ -1,4 +1,5 @@
 import struct
+import time
 
 from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD
 from test_walk import step_somewhere
@@ -107,3 +108,31 @@ def test_delayed_rune_follows_its_owner_after_forced_movement(connect, server_co
         healer_hp, witness_hp = map(int, saved.splitlines())
         assert healer_hp > 45 and witness_hp == 30
         admin.close()
+
+
+def test_qualified_offensive_rune_preserves_self_and_monster_rules(connect, server_control):
+    with server_control.config({"allowBattleWindowSelfUse": True}):
+        # A separate caster starts beside the stock Cave Rat on either map.
+        server_control.sql("""
+            UPDATE players caster JOIN players hunter ON hunter.id=9530
+            SET caster.posx=hunter.posx, caster.posy=hunter.posy, caster.posz=hunter.posz,
+                caster.health=300, caster.conditions='' WHERE caster.id=9732 AND caster.account_id=7601;
+            DELETE FROM player_items WHERE player_id=9732;
+            INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
+            VALUES (9732,101,5,2268,1,''),(9732,102,6,2268,1,'');
+        """)
+        caster = connect("Rune Hunter", account=7601)
+        view = caster.initial_state()
+        rat = next(cid for cid, c in view.creatures.items() if c.name.lower() == "cave rat")
+        assert view.stats.health == 300
+        assert view.inventory[5].sprite_id == view.inventory[6].sprite_id == 3155
+        use_rune(caster, caster.player_id, slot=5, sprite=3155)
+        caster.wait_update("inventory", lambda event: event == (5, None))
+        # The rat can land a small melee hit. This caster's rune deals at
+        # least 162 HP before mitigation; the stock aggressive self guard skips it.
+        caster = connect("Rune Hunter", account=7601)
+        assert caster.initial_state().stats.health > 280
+        time.sleep(2)  # The stock offensive spell exhaustion lasts 1.8 s.
+        use_rune(caster, rat, slot=6, sprite=3155)
+        caster.wait_update("creature_health", lambda event: event == (rat, 0), timeout=10)
+        caster.wait_update("inventory", lambda event: event == (6, None))

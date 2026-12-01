@@ -2452,7 +2452,7 @@ bool Game::playerUseBattleWindow(uint32_t playerId, const Position& fromPos, uin
 		return false;
 	}
 
-	if(creature->getPlayer() && (creature != player || !g_config.getNumber(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))){
+	if(creature->getPlayer() && (creature != player || !g_config.getBool(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))){
 		player->sendCancelMessage(RET_DIRECTPLAYERSHOOT);
 		return false;
 	}
