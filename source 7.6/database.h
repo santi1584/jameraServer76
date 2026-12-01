@@ -115,7 +115,16 @@ protected:
 	*/
 	friend class DBTransaction;
 	DATABASE_VIRTUAL bool beginTransaction() { return 0; }
-	DATABASE_VIRTUAL bool rollback() { return 0; }
+	virtual bool rollback() { return false; }
+	bool rollbackTransaction()
+	{
+		m_rollbackPending = !rollback();
+		return !m_rollbackPending;
+	}
+	bool recoverTransaction()
+	{
+		return !m_rollbackPending || rollbackTransaction();
+	}
 	DATABASE_VIRTUAL bool commit() { return 0; }
 
 public:
@@ -175,6 +184,7 @@ protected:
 	bool m_connected;
 
 private:
+	bool m_rollbackPending = false;
 	static Database* _instance;
 };
 
@@ -300,44 +310,44 @@ protected:
 class DBTransaction
 {
 public:
-	DBTransaction(Database* database)
-	{
-		m_database = database;
-		m_state = STATE_NO_START;
-	}
+	explicit DBTransaction(Database* database) : m_database(database), m_state(NotStarted) {}
+	DBTransaction(const DBTransaction&) = delete;
+	DBTransaction& operator=(const DBTransaction&) = delete;
 
 	~DBTransaction()
 	{
-		if(m_state == STATE_START){
-			m_database->rollback();
-		}
+		if(m_state == Active)
+			m_database->rollbackTransaction();
+		else if(m_state == RollbackRequired)
+			m_database->recoverTransaction();
 	}
 
 	bool begin()
 	{
-		m_state = STATE_START;
-		return m_database->beginTransaction();
+		if(m_state != NotStarted || !m_database->recoverTransaction() || !m_database->beginTransaction())
+			return false;
+		m_state = Active;
+		return true;
 	}
 
 	bool commit()
 	{
-		if(m_state == STATE_START){
-			m_state = STEATE_COMMIT;
-			return m_database->commit();
-		}
-		else{
+		if(m_state != Active)
 			return false;
+		if(m_database->commit()){
+			m_state = Finished;
+			return true;
 		}
+		// A rejected commit can leave a transaction open on this connection.
+		// Keep failed cleanup on the connection until it is safe to reuse.
+		m_state = m_database->rollbackTransaction() ? Finished : RollbackRequired;
+		return false;
 	}
 
 private:
-	enum TransactionStates_t{
-		STATE_NO_START,
-		STATE_START,
-		STEATE_COMMIT
-	};
-	TransactionStates_t m_state;
+	enum State { NotStarted, Active, RollbackRequired, Finished };
 	Database* m_database;
+	State m_state;
 };
 
 #endif
