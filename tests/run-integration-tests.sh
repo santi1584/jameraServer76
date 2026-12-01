@@ -100,6 +100,8 @@ map_time="$(compose logs --no-color otserv | sed -n 's/.*\(\[OTBM Loader\] Loadi
 memory="$(docker stats --no-stream --format '{{.MemUsage}}' "$server_id")"
 log "world=$JAMERA_TEST_WORLD seconds from Compose startup completion to login=$ready_seconds"
 log "$map_time; memory after login=$memory"
+# PID 1 is the game after the entrypoint execs it. VmHWM includes map loading.
+docker exec "$server_id" awk '/^VmRSS:|^VmHWM:/ { print "[integration] server " $0 }' /proc/1/status
 
 cd "$ROOT/tests/integration"
 "$PYTHON" -m pytest "$@"

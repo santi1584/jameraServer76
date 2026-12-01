@@ -937,8 +937,8 @@ void Monster::pushCreatures(Tile* tile)
 	uint32_t removeCount = 0;
 	//We can not use iterators here since we can push a creature to another tile
 	//which will invalidate the iterator.
-	for(uint32_t i = 0; i < tile->creatures.size();){
-		Monster* monster = tile->creatures[i]->getMonster();
+	for(uint32_t i = 0; i < tile->getCreatures().size();){
+		Monster* monster = tile->getCreatures()[i]->getMonster();
 
 		if(monster && monster->isPushable()){
 			if(pushCreature(monster)){
@@ -1139,7 +1139,7 @@ bool Monster::canWalkTo(Position pos, Direction dir)
 		}
 
 		Tile* tile = g_game.getTile(pos.x, pos.y, pos.z);
-		if(tile && tile->creatures.empty() && tile->__queryAdd(0, this, 1, FLAG_PATHFINDING) == RET_NOERROR){
+		if(tile && tile->getCreatures().empty() && tile->__queryAdd(0, this, 1, FLAG_PATHFINDING) == RET_NOERROR){
 			return true;
 		}
 	}

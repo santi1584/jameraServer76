@@ -811,7 +811,7 @@ void Protocol76::GetTileDescription(const Tile* tile, NetworkMessage_ptr msg)
 		}
 
 		CreatureVector::const_iterator itc;
-		for(itc = tile->creatures.begin(); ((itc != tile->creatures.end()) && (count < 10)); ++itc){
+		for(itc = tile->getCreatures().begin(); ((itc != tile->getCreatures().end()) && (count < 10)); ++itc){
 #ifdef __PB_GMINVISIBLE__
 			if((*itc)->isGmInvis() && !player->canSeeGmInvis((*itc)))
 				continue;

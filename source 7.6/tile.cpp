@@ -46,7 +46,15 @@ extern Game g_game;
 extern MoveEvents* g_moveEvents;
 extern ConfigManager g_config;
 
+const CreatureVector Tile::emptyCreatures;
 Tile Tile::null_tile(0xFFFF, 0xFFFF, 0xFFFF);
+
+void Tile::addTileCreature(Creature* creature)
+{
+	if(!occupiedCreatures)
+		occupiedCreatures.reset(new CreatureVector);
+	occupiedCreatures->insert(occupiedCreatures->begin(), creature);
+}
 
 bool Tile::hasProperty(enum ITEMPROPERTY prop) const
 {
@@ -200,6 +208,7 @@ BedItem* Tile::getBedItem() const
 
 Creature* Tile::getTopCreature()
 {
+	const CreatureVector& creatures = getCreatures();
 	if(!creatures.empty()){
 		return *(creatures.begin());
 	}
@@ -321,7 +330,8 @@ void Tile::onRemoveTileItem(uint32_t index, Item* item)
 	SpectatorVec::const_iterator it;
 
 #ifdef __PB_GMINVISIBLE__
-	CreatureVector::iterator vit;
+	const CreatureVector& creatures = getCreatures();
+	CreatureVector::const_iterator vit;
 	CreatureVector v;
 	for(vit = creatures.begin(); vit != creatures.end(); ++vit){
 		if((*vit)->isGmInvis()){
@@ -424,7 +434,8 @@ void Tile::moveCreature(Creature* creature, Cylinder* toCylinder, bool teleport 
 			//Use the correct stackpos.
 			if(!creature->isGmInvis() || tmpPlayer->canSeeGmInvis(creature)){
 				int32_t i = 0;
-				for(CreatureVector::iterator it = creatures.begin(); it != creatures.end(); ++it){
+				const CreatureVector& creatures = getCreatures();
+				for(CreatureVector::const_iterator it = creatures.begin(); it != creatures.end(); ++it){
 					int32_t itIndex = __getIndexOfThing((*it));
 					if(itIndex < oldStackPos){
 						if((*it)->isGmInvis() && !tmpPlayer->canSeeGmInvis((*it))){
@@ -453,6 +464,7 @@ void Tile::moveCreature(Creature* creature, Cylinder* toCylinder, bool teleport 
 ReturnValue Tile::__queryAdd(int32_t index, const Thing* thing, uint32_t count,
 	uint32_t flags) const
 {
+	const CreatureVector& creatures = getCreatures();
 	Thing* iithing = NULL;
 
 	if(const Creature* creature = thing->getCreature()){
@@ -771,7 +783,7 @@ void Tile::__addThing(int32_t index, Thing* thing)
 	if(creature){
 		g_game.clearSpectatorCache();
 		creature->setParent(this);
-		creatures.insert(creatures.begin(), creature);
+		addTileCreature(creature);
 		++thingCount;
 	}
 	else{
@@ -899,6 +911,7 @@ void Tile::__updateThing(Thing* thing, uint16_t itemId, uint32_t count)
 
 void Tile::__replaceThing(uint32_t index, Thing* thing)
 {
+	const CreatureVector& creatures = getCreatures();
 	int32_t pos = index;
 
 	Item* item = thing->getItem();
@@ -978,7 +991,8 @@ void Tile::__removeThing(Thing* thing, uint32_t count)
 {
 	Creature* creature = thing->getCreature();
 	if(creature){
-		CreatureVector::iterator it = std::find(creatures.begin(), creatures.end(), thing);
+		const CreatureVector& creatures = getCreatures();
+		CreatureVector::const_iterator it = std::find(creatures.begin(), creatures.end(), thing);
 
 		if(it == creatures.end()){
 #ifdef __DEBUG__MOVESYS__
@@ -989,7 +1003,7 @@ void Tile::__removeThing(Thing* thing, uint32_t count)
 		}
 
 		g_game.clearSpectatorCache();
-		creatures.erase(it);
+		occupiedCreatures->erase(it);
 		--thingCount;
 		return;
 	}
@@ -1063,6 +1077,7 @@ void Tile::__removeThing(Thing* thing, uint32_t count)
 
 int32_t Tile::__getIndexOfThing(const Thing* thing) const
 {
+	const CreatureVector& creatures = getCreatures();
 	int n = -1;
 
 	if(ground){
@@ -1136,6 +1151,7 @@ uint32_t Tile::__getItemTypeCount(uint16_t itemId, int32_t subType /*= -1*/, boo
 
 Thing* Tile::__getThing(uint32_t index) const
 {
+	const CreatureVector& creatures = getCreatures();
 	if(ground){
 		if(index == 0){
 			return ground;
@@ -1263,7 +1279,7 @@ void Tile::__internalAddThing(uint32_t index, Thing* thing)
 	Creature* creature = thing->getCreature();
 	if(creature){
 		g_game.clearSpectatorCache();
-		creatures.insert(creatures.begin(), creature);
+		addTileCreature(creature);
 		++thingCount;
 	}
 	else{
