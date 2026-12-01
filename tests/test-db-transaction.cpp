@@ -4,6 +4,9 @@
 #include <sqlite3.h>
 #include <cassert>
 #include <cstdio>
+#include <type_traits>
+
+static_assert(!std::is_copy_constructible<DBTransaction>::value, "transaction ownership must stay unique");
 
 class TestDatabase : public Database {
 public:
@@ -26,10 +29,20 @@ public:
 		sqlite3_finalize(statement);
 		return result;
 	}
+	unsigned refusedRollbacks = 0;
+	unsigned rollbackCalls = 0;
 private:
 	bool beginTransaction() override { return exec("BEGIN"); }
 	bool commit() override { return exec("COMMIT"); }
-	bool rollback() override { return exec("ROLLBACK"); }
+	bool rollback() override
+	{
+		++rollbackCalls;
+		if(refusedRollbacks){
+			--refusedRollbacks;
+			return false;
+		}
+		return exec("ROLLBACK");
+	}
 	sqlite3* handle = nullptr;
 };
 
@@ -70,6 +83,21 @@ int main()
 		assert(save.commit());
 		assert(!save.commit());
 		assert(!db.active() && db.rows("SELECT COUNT(*) FROM parent") == 1);
+	}
+	{
+		TestDatabase db;
+		db.refusedRollbacks = 1;
+		{
+			DBTransaction save(&db);
+			assert(save.begin());
+			assert(!save.begin());
+			assert(db.exec("INSERT INTO child VALUES(9)"));
+			assert(!save.commit());
+			assert(db.active() && db.rollbackCalls == 1);
+			assert(!save.commit());
+		}
+		assert(!db.active() && db.rollbackCalls == 2);
+		assert(db.rows("SELECT COUNT(*) FROM child") == 0);
 	}
 	return passed ? 0 : 1;
 }
