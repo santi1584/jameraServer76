@@ -278,7 +278,6 @@ public:
 protected:
 	Database* m_db;
 	bool m_multiLine;
-	uint32_t m_rows;
 	std::string m_query;
 	std::string m_buf;
 };
