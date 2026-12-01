@@ -4508,6 +4508,11 @@ void Game::finishShutdown()
 	// Elapsed spawn checks can already be in the dispatcher queue.
 	Spawns::getInstance()->clear();
 	cleanup();
+	for(unsigned int bucket = 0; bucket < EVENT_DECAY_BUCKETS; ++bucket){
+		for(DecayList::iterator it = decayItems[bucket].begin(); it != decayItems[bucket].end(); ++it)
+			(*it)->releaseThing2();
+		decayItems[bucket].clear();
+	}
 }
 
 void Game::cleanup()
