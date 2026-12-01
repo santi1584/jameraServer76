@@ -32,7 +32,7 @@ Scheduler::Scheduler()
 {
 	m_lastEventId = 0;
 	Scheduler::m_threadState = STATE_RUNNING;
-	boost::thread(boost::bind(&Scheduler::schedulerThread, (void*)NULL));
+	m_thread = boost::thread(boost::bind(&Scheduler::schedulerThread, (void*)NULL));
 }
 
 void Scheduler::schedulerThread(void* p)
@@ -49,13 +49,15 @@ void Scheduler::schedulerThread(void* p)
 	// NOTE: second argument defer_lock is to prevent from immediate locking
 	boost::unique_lock<boost::mutex> eventLockUnique(getScheduler().m_eventLock, boost::defer_lock);
 
-	while(Scheduler::m_threadState != Scheduler::STATE_TERMINATED){
+	while(true){
 		SchedulerTask* task = NULL;
 		bool runTask = false;
 		bool ret = true;
 
 		// check if there are events waiting...
 		eventLockUnique.lock();
+		if(Scheduler::m_threadState == Scheduler::STATE_TERMINATED)
+			break;
 
 		if(getScheduler().m_eventList.empty()){
 			#ifdef __DEBUG_SCHEDULER__
@@ -113,6 +115,7 @@ void Scheduler::schedulerThread(void* p)
 uint32_t Scheduler::addEvent(SchedulerTask* task)
 {
 	bool do_signal = false;
+	uint32_t eventId;
 	m_eventLock.lock();
 	if(Scheduler::m_threadState == Scheduler::STATE_RUNNING){
 		// check if the event has a valid id
@@ -125,7 +128,8 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 			task->setEventId(m_lastEventId);
 		}
 		// insert the eventid in the list of active events
-		m_eventIds.insert(task->getEventId());
+		eventId = task->getEventId();
+		m_eventIds.insert(eventId);
 
 		// add the event to the queue
 		m_eventList.push(task);
@@ -138,11 +142,14 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 		std::cout << "Scheduler: Added event " << task->getEventId() << std::endl;
 		#endif
 	}
-#ifdef __DEBUG_SCHEDULER__
 	else{
+		m_eventLock.unlock();
+		delete task;
+#ifdef __DEBUG_SCHEDULER__
 		std::cout << "Error: [Scheduler::addTask] Scheduler thread is terminated." << std::endl;
-	}
 #endif
+		return 0;
+	}
 
 	m_eventLock.unlock();
 
@@ -150,7 +157,7 @@ uint32_t Scheduler::addEvent(SchedulerTask* task)
 		m_eventSignal.notify_one();
 	}
 
-	return task->getEventId();
+	return eventId;
 }
 
 bool Scheduler::stopEvent(uint32_t eventid)
@@ -199,8 +206,11 @@ void Scheduler::shutdown()
 
 	//this list should already be empty
 	while(!m_eventList.empty()){
+		SchedulerTask* task = m_eventList.top();
 		m_eventList.pop();
+		delete task;
 	}
 	m_eventIds.clear();
 	m_eventLock.unlock();
+	m_eventSignal.notify_all();
 }

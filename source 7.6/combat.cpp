@@ -37,7 +37,7 @@ extern Weapons* g_weapons;
 extern ConfigManager g_config;
 extern Spells* g_spells;
 
-Combat::Combat()
+Combat::Combat() : ownsCondition(false)
 {
 	params.condition = NULL;
 	params.valueCallback = NULL;
@@ -54,11 +54,20 @@ Combat::Combat()
 
 Combat::~Combat()
 {
-	delete params.condition;
+	if(ownsCondition)
+		delete params.condition;
 	delete params.valueCallback;
 	delete params.tileCallback;
 	delete params.targetCallback;
 	delete area;
+}
+
+void Combat::setCondition(const Condition* condition, bool takeOwnership)
+{
+	if(ownsCondition && condition != params.condition)
+		delete params.condition;
+	params.condition = condition;
+	ownsCondition = takeOwnership;
 }
 
 bool Combat::getMinMaxValues(Creature* creature, Creature* target, int32_t& min, int32_t& max) const

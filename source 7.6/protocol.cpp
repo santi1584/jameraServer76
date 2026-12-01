@@ -30,6 +30,8 @@
 #include "connection.h"
 #include "outputmessage.h"
 
+std::atomic<unsigned> Protocol::liveCount(0);
+
 void Protocol::onSendMessage(OutputMessage_ptr msg)
 {
 	#ifdef __DEBUG_NET_DETAIL__

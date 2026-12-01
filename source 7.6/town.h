@@ -57,6 +57,13 @@ typedef std::map<uint32_t, Town*> TownMap;
 class Towns
 {
 public:
+	~Towns()
+	{
+		for(TownMap::iterator it = townMap.begin(); it != townMap.end(); ++it){
+			delete it->second;
+		}
+	}
+
 	static Towns& getInstance()
 	{
 		static Towns instance;

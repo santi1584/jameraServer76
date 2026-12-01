@@ -104,12 +104,13 @@ Creature::~Creature()
 
 	summons.clear();
 
-	for(ConditionList::iterator it = conditions.begin(); it != conditions.end(); ++it){
-		(*it)->endCondition(this, CONDITIONEND_CLEANUP);
+	ConditionList removedConditions;
+	removedConditions.swap(conditions);
+	for(ConditionList::iterator it = removedConditions.begin(); it != removedConditions.end(); ++it){
+		if(g_game.getGameState() != GAME_STATE_SHUTDOWN)
+			(*it)->endCondition(this, CONDITIONEND_CLEANUP);
 		delete *it;
 	}
-
-	conditions.clear();
 
 	attackedCreature = NULL;
 

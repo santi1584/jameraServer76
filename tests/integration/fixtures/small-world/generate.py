@@ -21,11 +21,13 @@ def string(value):
 
 def world():
     # A single floor of white marble (server item 406), around town 3's temple.
-    tiles = [
-        node(5, struct.pack("<BBBH", x, y, 9, 406))
-        for y in range(112, 145)
-        for x in range(112, 145)
-    ]
+    tiles = []
+    for y in range(112, 145):
+        for x in range(112, 145):
+            if (x, y) == (112, 144):
+                tiles.append(node(14, struct.pack("<BBIBH", x, y, 70420, 9, 406)))
+            else:
+                tiles.append(node(5, struct.pack("<BBBH", x, y, 9, 406)))
     area = node(4, struct.pack("<HHB", 0, 0, 7), tiles)
     town = node(13, struct.pack("<I", 3) + string("Test Town") + struct.pack("<HHB", 128, 128, 7))
     attributes = b"\x0b" + string("spawns.xml") + b"\x0d" + string("houses.xml")

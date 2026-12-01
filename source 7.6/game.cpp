@@ -104,9 +104,13 @@ void Game::startPeriodicTasks()
 
 Game::~Game()
 {
-	if(map){
-		delete map;
-	}
+	releaseMap();
+}
+
+void Game::releaseMap()
+{
+	delete map;
+	map = NULL;
 }
 
 void Game::setWorldType(WorldType_t type)
@@ -121,10 +125,8 @@ GameState_t Game::getGameState()
 
 void Game::setGameState(GameState_t newState)
 {
-	//if(gameState == GAME_STATE_SHUTDOWN){
-		//Can't go back from this state.
-	//	return;
-	//}
+	if(gameState == GAME_STATE_SHUTDOWN)
+		return;
 
 	if(gameState != newState){
 		switch(newState){
@@ -140,22 +142,8 @@ void Game::setGameState(GameState_t newState)
 			}
 
 			case GAME_STATE_SHUTDOWN:
-			{
-				//kick all players that are still online
-				AutoList<Player>::listiterator it = Player::listPlayer.list.begin();
-				while(it != Player::listPlayer.list.end()){
-					(*it).second->kickPlayer();
-					it = Player::listPlayer.list.begin();
-				}
-				
-				saveGameState(true, false, false);
-
-				Dispatcher::getDispatcher().addTask(createTask(
-					boost::bind(&Game::shutdown, this)));
-				Scheduler::getScheduler().stop();
-				Dispatcher::getDispatcher().stop();
-				break;
-			}
+				beginShutdown(true);
+				return;
 
 			case GAME_STATE_STARTUP:
 			case GAME_STATE_CLOSED:
@@ -168,6 +156,19 @@ void Game::setGameState(GameState_t newState)
 	}
 }
 
+void Game::beginShutdown(bool settleRent)
+{
+	if(gameState == GAME_STATE_SHUTDOWN)
+		return;
+
+	gameState = GAME_STATE_SHUTDOWN;
+	while(!Player::listPlayer.list.empty())
+		Player::listPlayer.list.begin()->second->kickPlayer();
+
+	persistGameState(true, false, settleRent);
+	Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::shutdown, this)));
+}
+
 /*void Game::saveGameState()
 {
 	ScriptEnviroment::saveGameState();
@@ -175,6 +176,9 @@ void Game::setGameState(GameState_t newState)
 
 void Game::callSave()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     //broadcast message if set to
     if(g_config.getBool(ConfigManager::SAVE_WARNING)){
         std::stringstream saveBroadcast;
@@ -191,6 +195,9 @@ void Game::callSave()
 
 void Game::callMapSave()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     uint64_t start = OTSYS_TIME();
     getMap()->saveMap();
     std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
@@ -203,6 +210,20 @@ void Game::callMapSave()
 }
 
 void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
+{
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
+    persistGameState(saveMap, savePlayers, true);
+    //next save
+    uint32_t saveFrequence =  g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
+    if(countFrequence && saveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask((saveFrequence * 60000) - 500,
+            boost::bind(&Game::callSave, this)));
+    }
+}
+
+void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
 {    
     //set start time
     uint64_t start = OTSYS_TIME();
@@ -223,29 +244,27 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
 		}
 	}
 	
-	//pay houses
-    Houses::getInstance().payHouses();
+    if(settleRent)
+        Houses::getInstance().payHouses();
 	
     //save map (houses and their items). The periodic save skips the items,
     //which are the expensive part, but still writes the house table so rent
     //paid above is not lost (and charged again) after a crash.
-    if(saveMap)
-        getMap()->saveMap();
-    else
-        getMap()->saveHouseInfo();
+    const bool savedHouses = saveMap ? getMap()->saveMap() : getMap()->saveHouseInfo();
     
     //save global storage 
-    ScriptEnviroment::saveGameState();
+    const bool savedStorage = ScriptEnviroment::saveGameState();
     
     //show message
-    std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;   
-         
-    //next save
-    uint32_t saveFrequence =  g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
-    if(countFrequence && saveFrequence > 0){
-        Scheduler::getScheduler().addEvent(createSchedulerTask((saveFrequence * 60000) - 500, 
-            boost::bind(&Game::callSave, this)));
+    if(!savedHouses || !savedStorage){
+        reportSaveFailure();
+        std::cerr << "[Server Save] Failed to save " << (!savedHouses ? "houses " : "")
+                  << (!savedStorage ? "global storage" : "") << std::endl;
+    }else if(!shutdownSaveFailed){
+        std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
     }
+         
+
 }
 
 void Game::cleanGameState(uint32_t minutes, bool countFrequence)
@@ -293,6 +312,9 @@ void Game::beforeServerSave(uint32_t minutes)
 
 void Game::serverSaveNow()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     if(g_config.getString(ConfigManager::SERVER_SAVE_MODE) != "shutdown")
     {
         std::cout << "[Server Save] Saving sever..." << std::endl;
@@ -3858,7 +3880,7 @@ void Game::checkCreatures()
 		else if(!creature->isDying){
 			creature->isDying = true;
 			uint16_t dd = random_range(150, 400);
-			Scheduler::getScheduler().addEvent(createSchedulerTask(dd, boost::bind(&Game::doDeathDelay, this, creature)));
+			Scheduler::getScheduler().addEvent(createSchedulerTask(dd, boost::bind(&Game::doDeathDelay, this, creature->getID())));
 		}
 	}
 	cleanup();
@@ -4486,9 +4508,6 @@ void Game::shutdown()
 {
 	std::cout << "Shutting down server...";
 	
-	Scheduler::getScheduler().shutdown();
-	Dispatcher::getDispatcher().shutdown();
-	Spawns::getInstance()->clear();
 	g_bans.clearTemporaryBans();
 
 	cleanup();
@@ -4497,6 +4516,37 @@ void Game::shutdown()
 		g_server->stop();
 	}
 	std::cout << "[done]" << std::endl;
+}
+
+void Game::finishShutdown()
+{
+	Scheduler::getScheduler().shutdown();
+	Dispatcher::getDispatcher().shutdown();
+	// Elapsed spawn checks can already be in the dispatcher queue.
+	Spawns::getInstance()->clear();
+	// Player and house saves are complete. Detach placements without running
+	// StepOut scripts or publishing disappearance events in the saved world.
+	for(AutoList<Creature>::listiterator it = listCreature.list.begin(); it != listCreature.list.end(); ++it){
+		Creature* creature = it->second;
+		if(Monster* monster = creature->getMonster())
+			monster->clearCreatureReferences();
+		while(!creature->summons.empty())
+			creature->removeSummon(creature->summons.front());
+		map->removeCreature(creature);
+		creature->removeList();
+		creature->setRemoved();
+		FreeThing(creature);
+	}
+	listCreature.list.clear();
+	for(unsigned int i = 0; i < EVENT_CREATURECOUNT; ++i)
+		checkCreatureVectors[i].clear();
+	cleanup();
+	for(unsigned int bucket = 0; bucket < EVENT_DECAY_BUCKETS; ++bucket){
+		for(DecayList::iterator it = decayItems[bucket].begin(); it != decayItems[bucket].end(); ++it)
+			(*it)->releaseThing2();
+		decayItems[bucket].clear();
+	}
+	Houses::getInstance().clear();
 }
 
 void Game::cleanup()
@@ -4563,8 +4613,9 @@ void Game::loadPlayersRecord()
 }
 
 
-void Game::doDeathDelay(Creature* creature)
+void Game::doDeathDelay(uint32_t creatureId)
 {
+    Creature* creature = getCreatureByID(creatureId);
     if (!creature || creature->isRemoved())
         return;
                
