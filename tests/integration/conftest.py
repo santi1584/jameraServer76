@@ -17,6 +17,7 @@ import contextlib
 import os
 import subprocess
 import time
+from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 import pytest
@@ -37,7 +38,7 @@ PORT = int(os.environ.get("JAMERA_TEST_PORT", "17171"))
 STARTUP_TIMEOUT = float(os.environ.get("JAMERA_TEST_STARTUP_TIMEOUT", "300"))
 
 
-def wait_until_ready(host: str, port: int, timeout: float) -> None:
+def wait_until_ready(host: str, port: int, timeout: float, check_running=None) -> None:
     """Block until the login server returns a character list. A merely open
     port is not enough: docker's port proxy accepts connections before the
     server listens, and the server refuses logins while the world loads."""
@@ -49,6 +50,8 @@ def wait_until_ready(host: str, port: int, timeout: float) -> None:
             return
         except (OSError, LoginError, ConnectionClosed, TimeoutError) as exc:
             last_error = exc
+            if check_running:
+                check_running()
             time.sleep(1)
     raise RuntimeError(f"server at {host}:{port} not ready after {timeout:.0f}s: {last_error!r}")
 
@@ -79,12 +82,16 @@ class ServerControl:
     def __init__(self, project: str, compose_file: str):
         self.project = project
         self.compose_file = compose_file
+        self.command = ["docker", "compose", "-p", self.project, "-f", self.compose_file]
+        if overlay := os.environ.get("JAMERA_TEST_COMPOSE_OVERLAY"):
+            self.command.extend(["-f", overlay])
         self.baseline = os.environ.get("OTSERV_CONFIG_OVERRIDES", "")
+        self.failed_config_logs = None
 
     def _compose(self, *args: str, env_overrides: str, capture: bool = False) -> str:
         env = dict(os.environ, OTSERV_CONFIG_OVERRIDES=env_overrides)
         result = subprocess.run(
-            ["docker", "compose", "-p", self.project, "-f", self.compose_file, *args],
+            [*self.command, *args],
             env=env,
             check=True,
             text=True,
@@ -102,7 +109,14 @@ class ServerControl:
             "up", "-d", "--no-build", "--no-deps", "--force-recreate", "--timeout", "3", "otserv",
             env_overrides=combined,
         )
-        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+        def check_running():
+            if not self._compose("ps", "--status", "running", "-q", "otserv",
+                                 env_overrides=combined, capture=True).strip():
+                logs = self._compose("logs", "--no-color", "--tail=100", "otserv",
+                                     env_overrides=combined, capture=True)
+                raise RuntimeError(f"otserv exited during restart:\n{logs}")
+
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT, check_running)
 
     @contextlib.contextmanager
     def config(self, overrides: Union[str, Dict[str, object]]):
@@ -111,6 +125,9 @@ class ServerControl:
         self.restart(overrides)
         try:
             yield self
+        except BaseException:
+            self.failed_config_logs = self.recent_logs()
+            raise
         finally:
             self.restart()
 
@@ -119,7 +136,7 @@ class ServerControl:
         in the same compose project) and return its tab-separated rows
         without a header."""
         result = subprocess.run(
-            ["docker", "compose", "-p", self.project, "-f", self.compose_file, "exec", "-T", "mariadb",
+            [*self.command, "exec", "-T", "mariadb",
              "mariadb", "-uotserv", "-pdev-otserv-pass-not-for-prod", "ot_teste3", "-N", "-B", "-e", query],
             env=dict(os.environ, OTSERV_CONFIG_OVERRIDES=self.baseline),
             check=True,
@@ -130,7 +147,31 @@ class ServerControl:
 
     def logs(self) -> str:
         """Output of the current otserv container."""
-        return self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
+        output = self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
+        return output + self._sanitizer_stderr()
+
+    def _sanitizer_stderr(self) -> str:
+        root = os.environ.get("JAMERA_TEST_SANITIZER_REPORTS")
+        if not root:
+            return ""
+        cid = subprocess.check_output(
+            [*self.command, "ps", "-aq", "otserv"], text=True, timeout=10).strip()
+        if not cid:
+            return ""
+        # Docker keeps stdout for each start of a container. The instrumented
+        # entrypoint writes the other stream directly to a persistent file.
+        paths = Path(root).glob(f"run.{cid[:12]}.*/stderr")
+        return "".join(path.read_text(errors="replace") for path in
+                       sorted(paths, key=lambda path: path.stat().st_mtime_ns))
+
+    def recent_logs(self) -> str:
+        try:
+            output = subprocess.check_output(
+                [*self.command, "logs", "--no-color", "--tail=100", "otserv"],
+                stderr=subprocess.STDOUT, text=True, errors="replace", timeout=10)
+            return output + self._sanitizer_stderr()
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"Could not read otserv logs: {error}"
 
 
 @pytest.fixture(scope="session")
@@ -147,6 +188,19 @@ def server_control(server):
     if not (project and compose_file):
         pytest.skip("needs JAMERA_TEST_COMPOSE_PROJECT/FILE (run via tests/run-integration-tests.sh)")
     return ServerControl(project, compose_file)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    project = os.environ.get("JAMERA_TEST_COMPOSE_PROJECT")
+    compose_file = os.environ.get("JAMERA_TEST_COMPOSE_FILE")
+    if report.when == "call" and report.failed and project and compose_file:
+        control = item.funcargs.get("server_control") or ServerControl(project, compose_file)
+        logs = control.failed_config_logs if control.failed_config_logs is not None else control.recent_logs()
+        control.failed_config_logs = None
+        report.sections.append(("Game server at failure", logs))
 
 
 @pytest.fixture
