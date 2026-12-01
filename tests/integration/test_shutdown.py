@@ -1,3 +1,4 @@
+import os
 import subprocess
 import time
 
@@ -9,12 +10,23 @@ from test_walk import step_somewhere
 
 @pytest.mark.parametrize("signal", ["TERM", "INT"])
 def test_stopping_server_saves_online_player(connect, server_control, measurements, signal):
+    compose = server_control._compose
+    environment = server_control.baseline
+    custom_rent = os.environ.get("JAMERA_TEST_WORLD") == "small"
+    if custom_rent:
+        # The shipped XML has zero rent. The small test world also exercises
+        # an unpaid custom house that would be evicted by an ordinary rent pass.
+        compose("stop", "otserv", env_overrides=environment)
+        server_control.sql("""
+            REPLACE INTO houses (id,owner,paid,warnings,lastwarning) VALUES (70420,9701,0,7,0);
+            UPDATE players SET balance=0 WHERE id=9701 AND account_id=7600;
+        """)
+        compose("start", "otserv", env_overrides=environment)
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
     player = connect("Shutdown Test")
     _, move = step_somewhere(player)
     position_query = "SELECT posx,posy,posz FROM players WHERE id=9701 AND account_id=7600"
     assert tuple(map(int, server_control.sql(position_query).split())) != tuple(move.to_pos)
-    compose = server_control._compose
-    environment = server_control.baseline
     cid = compose("ps", "-q", "otserv", env_overrides=environment, capture=True).strip()
     assert cid
     try:
@@ -30,6 +42,10 @@ def test_stopping_server_saves_online_player(connect, server_control, measuremen
         saved = tuple(map(int, server_control.sql(position_query).split()))
         assert saved == tuple(move.to_pos), f"SIG{signal} lost position: expected {move.to_pos}, found {saved}"
         assert result.stdout.strip() == "0", f"SIG{signal} exit: {result.stdout.strip()}"
+        if custom_rent:
+            amount = server_control.sql("SELECT owner,warnings,paid FROM houses WHERE id=70420")
+            assert amount.split() == ["9701", "7", "0"], "OS shutdown ran a new rent/eviction cycle"
+
         marker = "[Shutdown] Received signal " + ("15" if signal == "TERM" else "2")
         _, separator, current_stop = server_control.logs().rpartition(marker)
         assert separator and "[Server Save] Server has been saved" in current_stop
