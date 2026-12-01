@@ -76,6 +76,9 @@
     -- set to 0 to disable
     LoginTries = 5
 
+    -- Completed inbound frames per second per connection. Zero disables the limit.
+    maxPacketsPerSecond = 0
+
     -- how long the retry timeout until a new login can be made (without disabling the ip)
     RetryTimeout = 5000
 

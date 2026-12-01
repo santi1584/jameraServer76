@@ -127,6 +127,7 @@ public:
 		MAP_SAVE_FREQUENCE,
 		AUTO_CLEAN_FREQUENCE,
 		CLEAN_WARN_BEFORE,
+		MAX_PACKETS_PER_SECOND,
 		LAST_INTEGER_CONFIG /* this must be the last one */
 	};
 	

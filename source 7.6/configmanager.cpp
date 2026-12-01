@@ -21,6 +21,8 @@
 
 #include "definitions.h"
 #include "configmanager.h"
+#include <cmath>
+#include <limits>
 #include <iostream>
 
 ConfigManager::ConfigManager()
@@ -55,6 +57,16 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	// parse config
 	if(!m_isLoaded) // info that must be loaded one time (unless we reset the modules involved)
 	{
+		lua_getglobal(L, "maxPacketsPerSecond");
+		const lua_Number rate = lua_tonumber(L, -1);
+		if(!lua_isnil(L, -1) && (!lua_isnumber(L, -1) ||
+		   !(rate >= 0 && rate <= std::numeric_limits<int>::max()) || std::floor(rate) != rate)){
+			std::cerr << "maxPacketsPerSecond must be a nonnegative integer" << std::endl;
+			lua_pop(L, 1);
+			return false;
+		}
+		m_confInteger[MAX_PACKETS_PER_SECOND] = static_cast<int>(rate);
+		lua_pop(L, 1);
 		m_confString[CONFIG_FILE] = _filename;
 		// These settings might have been set from command line
 		if(m_confString[IP] == "")
