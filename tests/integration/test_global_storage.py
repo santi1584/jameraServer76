@@ -74,3 +74,25 @@ def test_unreadable_global_storage_refuses_startup_and_recovers(server_control):
         compose("start", "otserv", env_overrides=env)
         wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
     assert server_control.sql("SELECT * FROM global_storage ORDER BY `key`") == original
+
+
+def test_empty_global_storage_can_open_world(connect, server_control):
+    from conftest import HOST, PORT, STARTUP_TIMEOUT, wait_until_ready
+
+    compose = server_control._compose
+    env = server_control.baseline
+    original = server_control.sql("SELECT * FROM global_storage ORDER BY `key`")
+    compose("stop", "otserv", env_overrides=env)
+    server_control.sql("RENAME TABLE global_storage TO test_previous_global_storage")
+    try:
+        server_control.sql("CREATE TABLE global_storage LIKE test_previous_global_storage")
+        compose("start", "otserv", env_overrides=env)
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+        assert connect("Test Two").player_id
+    finally:
+        compose("stop", "otserv", env_overrides=env)
+        server_control.sql("DROP TABLE IF EXISTS global_storage")
+        server_control.sql("RENAME TABLE test_previous_global_storage TO global_storage")
+        compose("start", "otserv", env_overrides=env)
+        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+    assert server_control.sql("SELECT * FROM global_storage ORDER BY `key`") == original
