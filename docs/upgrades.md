@@ -12,6 +12,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
+| [Dormant player conditions](https://github.com/santi1584/jameraServer76/issues/53) | Offline rent, depot and bank updates preserve stored player conditions until the next login. Existing saved conditions retain their format. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
 | [#40, backup publication](https://github.com/santi1584/jameraServer76/pull/40) | New snapshot files are owner-readable only. Distinct successful snapshots from the same second are retained according to BACKUP_KEEP. Existing archives remain restorable. |
