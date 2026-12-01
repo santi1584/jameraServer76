@@ -469,7 +469,7 @@ public:
 	void callSave();
 	void callMapSave();
 	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bool settleRent = true);
-	void cleanGameState(uint32_t warnBefore, bool countFrequence, bool settleRent = true);
+	void cleanGameState(uint32_t warnBefore, bool countFrequence);
 	uint32_t cleanMap();
 	void beforeServerSave(uint32_t minutes);
 	void serverSaveNow();

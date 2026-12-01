@@ -253,7 +253,7 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bo
     }
 }
 
-void Game::cleanGameState(uint32_t minutes, bool countFrequence, bool settleRent)
+void Game::cleanGameState(uint32_t minutes, bool countFrequence)
 {
     if(minutes > 0){
         std::stringstream messsageBeforeClean;
