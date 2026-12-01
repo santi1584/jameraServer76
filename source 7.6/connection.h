@@ -87,7 +87,7 @@ public:
 	};
 	
 private:
-	Connection(boost::asio::io_service& io_service) : m_socket(io_service)
+	Connection(boost::asio::io_service& io_service) : m_service(io_service), m_socket(io_service)
 	{
 		m_refCount = 0;
 		m_protocol = NULL;
@@ -148,6 +148,7 @@ private:
 	void internalSend(OutputMessage_ptr msg);
 
 	NetworkMessage m_msg;
+	boost::asio::io_service& m_service;
 	boost::asio::ip::tcp::socket m_socket;
 	bool m_socketClosed;
 

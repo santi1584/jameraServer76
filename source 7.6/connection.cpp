@@ -214,7 +214,7 @@ struct Connection::PendingPassword {
 
 void Connection::awaitPassword(std::future<PasswordHashResult> result, std::function<void(PasswordHashResult)> finish)
 {
-	auto pending = std::make_shared<PendingPassword>(m_socket.get_io_service(), std::move(result), std::move(finish));
+	auto pending = std::make_shared<PendingPassword>(m_service, std::move(result), std::move(finish));
 	pollPassword(pending);
 }
 

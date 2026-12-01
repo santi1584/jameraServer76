@@ -176,11 +176,7 @@ bool DatabaseMySQL::replaceLegacyPassword(uint32_t id, const std::string& previo
 	if(mysql_stmt_bind_param(statement.get(), params) || mysql_stmt_execute(statement.get()) ||
 		mysql_stmt_affected_rows(statement.get()) != 1)
 		return false;
-	if(!transaction.commit()){
-		rollback();
-		return false;
-	}
-	return true;
+	return transaction.commit();
 }
 
 bool DatabaseMySQL::executeQuery(const std::string &query)
