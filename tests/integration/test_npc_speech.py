@@ -25,3 +25,14 @@ def test_quentin_recognizes_player_and_keyword(connect):
     assert reply() == f"Welcome, adventurer {player.character}! If you are new in Tibia, ask me for help."
     player.say("name")
     assert reply() == "My name is Quentin."
+
+
+def test_marvik_greets_the_druid_visitor(connect):
+    player = connect("Druid Visitor", account=7601)
+    nearby = player.initial_state().creatures.values()
+    assert any(creature.name == "Marvik" and creature.position.z == player.position.z
+               for creature in nearby), f"Marvik missing from the view at {player.position}"
+    player.say("hi")
+    greeting = player.wait_update("speech", lambda event: event.name == "Marvik", timeout=10)
+    assert greeting.text == "Hello Druid Visitor, I can teach spells and spell runes for druids."
+    assert greeting.position.z == player.position.z

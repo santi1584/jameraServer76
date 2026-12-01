@@ -310,7 +310,7 @@ public:
         area = _area;
     }
 	bool hasArea() const {return area != NULL;}
-	void setCondition(const Condition* _condition) {params.condition = _condition;}
+	void setCondition(const Condition* condition, bool takeOwnership = true);
 	void setPlayerCombatValues(formulaType_t _type, double _mina, double _minb, double _maxa, double _maxb);
 	void postCombatEffects(Creature* caster, const Position& pos) const {Combat::postCombatEffects(caster, pos, params);}
 
@@ -331,6 +331,7 @@ protected:
 
 	//configureable
 	CombatParams params;
+	bool ownsCondition;
 
 	//formula variables
 	formulaType_t formulaType;

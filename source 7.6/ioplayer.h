@@ -110,7 +110,7 @@ protected:
 
 	typedef std::map<uint32_t, std::string> NameCacheMap;
 	typedef std::map<std::string, uint32_t, StringCompareCase> GuidCacheMap;
-	typedef std::map<uint32_t, PlayerGroup*> PlayerGroupMap;
+	typedef std::map<uint32_t, PlayerGroup> PlayerGroupMap;
 
 	PlayerGroupMap playerGroupMap;
 	NameCacheMap nameCacheMap;
