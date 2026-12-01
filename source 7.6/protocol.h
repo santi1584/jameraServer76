@@ -37,17 +37,21 @@ typedef boost::shared_ptr<OutputMessage> OutputMessage_ptr;
 
 #define STRING_CLIENT_VERSION "Please download the new client version from our website. http://www.jamera.com.br"
 
+#include <atomic>
+
 class Protocol : boost::noncopyable
 {
 public:
 	Protocol(Connection* connection)
 	{
+		++liveCount;
 		m_connection = connection;
 		m_rawMessages = false;
 		m_refCount = 0;
 	}
 
-	virtual ~Protocol() {}
+	virtual ~Protocol() { --liveCount; }
+	static bool hasLiveProtocols() { return liveCount.load() != 0; }
 
 	virtual void parsePacket(NetworkMessage& msg){};
 
@@ -80,6 +84,7 @@ protected:
 private:
 
 	OutputMessage_ptr m_outputBuffer;
+	static std::atomic<unsigned> liveCount;
 	Connection* m_connection;
 	bool m_rawMessages;
 	uint32_t m_refCount;

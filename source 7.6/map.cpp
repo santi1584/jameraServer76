@@ -57,7 +57,18 @@ Map::Map()
 
 Map::~Map()
 {
-	//
+	for(std::vector<Item*>::iterator it = extraMapGrounds.begin(); it != extraMapGrounds.end(); ++it)
+		(*it)->releaseThing2();
+}
+
+void Map::addLoadedItem(Tile* tile, Item* item)
+{
+	tile->__internalAddThing(item);
+	// A tile exposes only its first ground. Retain the loader reference
+	// for any additional ground, which may have a script ID or decay timer.
+	if(item->isGroundTile() && tile->ground != item)
+		extraMapGrounds.push_back(item);
+	item->__startDecaying();
 }
 
 bool Map::loadMap(const std::string& identifier, const std::string& type)
@@ -1230,6 +1241,14 @@ Floor::Floor()
 		for(unsigned int j = 0; j < FLOOR_SIZE; ++j){
 			tiles[i][j] = 0;
 		}
+	}
+}
+
+Floor::~Floor()
+{
+	for(unsigned int x = 0; x < FLOOR_SIZE; ++x){
+		for(unsigned int y = 0; y < FLOOR_SIZE; ++y)
+			delete tiles[x][y];
 	}
 }
 

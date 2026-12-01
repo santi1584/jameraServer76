@@ -55,7 +55,8 @@ transfer_container(ITEM_LOCKER1)
 
 House::~House()
 {
-	//
+	for(HouseDoorList::iterator it = doorList.begin(); it != doorList.end(); ++it)
+		(*it)->releaseThing2();
 }
 
 void House::addTile(HouseTile* tile)
@@ -811,7 +812,14 @@ Houses::Houses()
 
 Houses::~Houses()
 {
-	//
+	clear();
+}
+
+void Houses::clear()
+{
+	for(HouseMap::iterator it = houseMap.begin(); it != houseMap.end(); ++it)
+		delete it->second;
+	houseMap.clear();
 }
 
 House* Houses::getHouseByPlayerId(uint32_t playerId)

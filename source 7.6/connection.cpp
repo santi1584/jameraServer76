@@ -64,20 +64,26 @@ void ConnectionManager::releaseConnection(Connection* connection)
 	}
 }
 
-void ConnectionManager::closeAll()
+bool ConnectionManager::empty()
+{
+	boost::recursive_mutex::scoped_lock lock(m_connectionManagerLock);
+	return m_connections.empty();
+}
+
+void ConnectionManager::closeAll(Connection* pendingAccept)
 {
 	#ifdef __DEBUG_NET_DETAIL__
 	std::cout << "Closing all connections" << std::endl;
 	#endif
 	boost::recursive_mutex::scoped_lock lockClass(m_connectionManagerLock);
-	std::list<Connection*>::iterator it = m_connections.begin();
-	while(it != m_connections.end()){
+	for(std::list<Connection*>::iterator it = m_connections.begin(); it != m_connections.end(); ++it){
+		if(*it == pendingAccept)
+			continue;
+		boost::recursive_mutex::scoped_lock socketLock((*it)->m_connectionLock);
+		(*it)->closeConnection();
 		boost::system::error_code error;
-		(*it)->m_socket.shutdown(boost::asio::ip::tcp::socket::shutdown_both, error);
-		(*it)->m_socket.close(error);
-		++it;
+		(*it)->m_socket.cancel(error);
 	}
-	m_connections.clear();
 }
 
 

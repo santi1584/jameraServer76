@@ -35,6 +35,8 @@
 #include "tools.h"
 extern ConfigManager g_config;
 
+std::atomic<unsigned> Protocol::liveCount(0);
+
 void Protocol::authenticate(uint32_t account, const std::string& character, const std::string& password,
 	std::function<void(Authentication)> finish, bool retry)
 {
