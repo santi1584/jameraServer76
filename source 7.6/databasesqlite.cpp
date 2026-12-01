@@ -113,12 +113,10 @@ std::string DatabaseSQLite::_parse(const std::string &s)
 	for(uint32_t a = 0; a < s.length(); a++){
 		ch = s[a];
 
-		if(ch == '\''){
-			if(inString && s[a + 1] != '\'')
-				inString = false;
-			else
-				inString = true;
-		}
+		// SQLite represents a literal apostrophe as two adjacent quotes.
+		// Toggling for both keeps following punctuation inside the literal.
+		if(ch == '\'')
+			inString = !inString;
 
 		if(ch == '`' && !inString)
 			ch = '"';
