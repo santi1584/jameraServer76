@@ -65,6 +65,8 @@ services:
     volumes:
       - ../tests/integration/fixtures/small-world:/test-world:ro
       - ../tests/integration/fixtures/start-server.sh:/start-test-server.sh:ro
+      - ../tests/integration/fixtures/CIProbe.xml:/app/data/npc/CIProbe.xml:ro
+      - ../tests/integration/fixtures/ci-variant-probe.lua:/app/data/npc/scripts/ci-variant-probe.lua:ro
     build:
       context: ..
       dockerfile: docker/Dockerfile

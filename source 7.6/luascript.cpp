@@ -1011,12 +1011,9 @@ int32_t LuaScriptInterface::getField(lua_State *L, const char *key)
 
 uint32_t LuaScriptInterface::getFieldU32(lua_State *L, const char *key)
 {
-	uint32_t result;
 	lua_pushstring(L, key);
 	lua_gettable(L, -2);  // get table[key]
-	result = (uint32_t)lua_tonumber(L, -1);
-	lua_pop(L, 1);  // remove number and key
-	return result;
+	return popNumber(L);
 }
 
 bool LuaScriptInterface::getFieldBool(lua_State *L, const char *key)

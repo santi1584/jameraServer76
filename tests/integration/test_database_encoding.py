@@ -40,3 +40,13 @@ def test_latin1_waypoint_preserves_wire_bytes(connect, server_control):
         assert server_control.sql(f"SELECT HEX(name) FROM waypoints WHERE {where}") == name.encode("latin-1").hex().upper()
     finally:
         server_control.sql(f"DELETE FROM waypoints WHERE {where}")
+
+
+def test_lua_numeric_variant_preserves_live_npc_id(connect):
+    admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
+    admin.say("/s CIProbe")
+    npc_id, _ = admin.wait_update("creature_add", lambda entry: entry[1].name == "CI Probe", timeout=10)
+    assert npc_id >= 0x80000000
+    admin.say("check numeric variant")
+    reply = admin.wait_update("speech", lambda event: event.name == "CI Probe", timeout=10)
+    assert reply.text == str(npc_id)
