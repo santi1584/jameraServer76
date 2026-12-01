@@ -37,6 +37,11 @@
 #include "movement.h"
 #include "configmanager.h"
 
+// The shipped map allocates over eight million tiles on the release ABI.
+#if defined(__linux__) && defined(__x86_64__) && !defined(_GLIBCXX_DEBUG)
+static_assert(sizeof(Tile) <= 128, "full-world tile allocation exceeds 128 bytes");
+#endif
+
 extern Game g_game;
 extern MoveEvents* g_moveEvents;
 extern ConfigManager g_config;
