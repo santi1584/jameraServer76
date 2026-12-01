@@ -37,7 +37,11 @@ def covered_by_pull_request(repository, branch, head, api, wait=None):
             for attempt in range(5):
                 jobs = api(f"actions/runs/{run['id']}/jobs", per_page=100)["jobs"]
                 matching = [job for job in jobs if job["name"] == f"CI integration commit {merge}"]
-                if any(job["conclusion"] == "success" for job in matching):
+                # GitHub assigns the event-specific job name before allocating
+                # a runner. Every PR suite requires that exact checkout to pass.
+                if any(job["conclusion"] == "success" or
+                       (active and job.get("status") in {"queued", "in_progress"} and not job["conclusion"])
+                       for job in matching):
                     return True
                 if (not active or not wait or attempt == 4 or
                     any(job["conclusion"] for job in matching) or

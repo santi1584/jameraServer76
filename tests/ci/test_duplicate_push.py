@@ -59,6 +59,16 @@ class CoverageTests(unittest.TestCase):
         self.routes["actions/workflows/ci.yml/runs"] = {"workflow_runs": []}
         self.assertFalse(self.check())
 
+    def test_reserved_exact_checkout_owns_gate_while_pr_is_active(self):
+        proof = self.routes["actions/runs/29/jobs"]["jobs"][0]
+        proof.update(conclusion=None, status="queued")
+        self.assertTrue(self.check())
+        self.run.update(status="completed", conclusion="cancelled")
+        self.assertFalse(self.check())
+        self.run.update(status="in_progress", conclusion=None)
+        proof.update(status="completed", conclusion="failure")
+        self.assertFalse(self.check())
+
     def test_unverified_checkout_keeps_push_checks(self):
         self.routes["actions/runs/29/jobs"]["jobs"][0]["conclusion"] = None
         self.assertFalse(self.check())

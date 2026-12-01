@@ -8,8 +8,8 @@ on:
 # Retain independent controls and every master run. On a ready PR a newer
 # revision supersedes the older integration result.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+  group: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' }}
 
 jobs:
   duplicate-push:
@@ -35,7 +35,7 @@ jobs:
 
   lua-tests:
     needs: duplicate-push
-    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: npcsystem Lua tests
     runs-on: ubuntu-latest
     steps:
@@ -49,7 +49,7 @@ jobs:
 
   server-build:
     needs: duplicate-push
-    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: otserv Docker build
     runs-on: ubuntu-latest
     steps:
@@ -75,7 +75,7 @@ jobs:
 
   db-backup:
     needs: duplicate-push
-    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: database backup and restore
     runs-on: ubuntu-latest
     steps:
@@ -118,7 +118,7 @@ jobs:
 
   sanitizer:
     needs: duplicate-push
-    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: AddressSanitizer and UndefinedBehaviorSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 60
