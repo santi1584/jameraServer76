@@ -28,6 +28,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
 | [#96, duplicate CI runs](https://github.com/santi1584/jameraServer76/pull/96) | CI checks an identical branch and PR tree once when the matching PR suite already exists. No operator action is required. |
 | [Native Ubuntu 24.04 builds](https://github.com/santi1584/jameraServer76/issues/72) | Rebuild the game image on its target amd64 or arm64 host. Keep the existing MariaDB volume and pre-upgrade backup. |
+| [Strict C++ build](https://github.com/santi1584/jameraServer76/issues/100) | The release and instrumented images compile without the permissive compiler flag. Use the existing rebuild command and saved volume. |
 | [Pinned CI builder](https://github.com/santi1584/jameraServer76/issues/60) | CI retries a transient BuildKit image pull up to three times. No operator action is required. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
 | [Map cleanup](https://github.com/santi1584/jameraServer76/issues/107) | Manual and scheduled map cleanup return the count shown in the existing broadcast. The same item-removal rules apply. |
@@ -49,3 +50,4 @@ Add an entry with each subsequent change, including the default for new options,
 path for existing volumes, and any action needed by a stock or web client.
 
 - Native CI records GCC warning counts for both release architectures and the amd64 sanitizer image. A reduction requires lowering its baseline in the same change. Manual rebuilds need no new arguments.
+Integration worlds schedule daily maintenance away from unrelated timer checks. Deployed worlds keep their configured hour. [#144](https://github.com/santi1584/jameraServer76/issues/144)
