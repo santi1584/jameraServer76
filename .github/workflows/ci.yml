@@ -119,6 +119,7 @@ jobs:
               grep -q "^Usage: otserv" /tmp/probe
             done'
           python -m pip install -r tests/integration/requirements.txt
+          bash tests/test-sanitizer-reports.sh
           export JAMERA_TEST_SANITIZER_REPORTS="$RUNNER_TEMP/sanitizer-reports"
           sudo install -d -o 1000 -g 1000 -m 755 "$JAMERA_TEST_SANITIZER_REPORTS"
           JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py
@@ -126,9 +127,4 @@ jobs:
       - name: Check reports from every server container
         if: always()
         run: |
-          shopt -s nullglob
-          reports=("$RUNNER_TEMP"/sanitizer-reports/*)
-          if (( ${#reports[@]} )); then
-            sudo cat -- "${reports[@]}"
-            exit 1
-          fi
+          sudo bash tests/check-sanitizer-reports.sh "$RUNNER_TEMP/sanitizer-reports"
