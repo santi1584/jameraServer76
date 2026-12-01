@@ -42,3 +42,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+- Migration 0003 adds empty account and character settings tables. Keep the existing database volume and writable pre-migration backup directory. Existing players need no conversion.

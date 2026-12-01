@@ -81,6 +81,43 @@ gzip -dc "${dumps[0]}" | sql restored
 [[ $(saved_state restored) == "$original" ]]
 [[ -z $(sql restored -e "SHOW TABLES LIKE 'schema_migrations'") ]]
 
+# The pre-migration archive can be restored by an older binary.
+[[ -z $(sql restored -e "SHOW TABLES LIKE 'jamera_%_settings'") ]]
+# All following mutations use synthetic owners on this disposable seeded database.
+sql ot_teste3 -e "INSERT INTO accounts (id,password) VALUES (3967600,'fixture'),(3967601,'fixture');
+  INSERT INTO players (id,name,account_id,group_id,conditions,rank_id,town_id) VALUES
+  (3967600,'Settings Fixture A',3967600,1,'',0,3),(3967601,'Settings Fixture B',3967601,1,'',0,3);"
+for scope in account character; do
+    table="jamera_${scope}_settings"
+    owner="${scope}_id"
+    sql ot_teste3 -e "INSERT INTO $table ($owner,document) VALUES
+      (3967600,UNHEX('7b2278223a22c3a9227d')),(3967601,REPEAT('y',4096));"
+    [[ $(sql ot_teste3 -e "SELECT HEX(document) FROM $table WHERE $owner=3967600") == 7B2278223A22C3A9227D ]]
+    [[ $(sql ot_teste3 -e "SELECT OCTET_LENGTH(document) FROM $table WHERE $owner=3967601") == 4096 ]]
+    stamp=$(sql ot_teste3 -e "SELECT updated_at FROM $table WHERE $owner=3967600")
+    sql ot_teste3 -e "UPDATE $table SET document=0x7B7D WHERE $owner=3967600"
+    [[ $(sql ot_teste3 -e "SELECT updated_at>'$stamp' FROM $table WHERE $owner=3967600") == 1 ]]
+    if sql ot_teste3 -e "SET SESSION sql_mode=''; UPDATE $table SET document=REPEAT('x',4097) WHERE $owner=3967601"; then
+        echo "Stored oversized $scope document" >&2; exit 1
+    fi
+    [[ $(sql ot_teste3 -e "SELECT document=REPEAT('y',4096) FROM $table WHERE $owner=3967601") == 1 ]]
+done
+# Restore the *upgraded*, populated state as well as the pre-migration archive above.
+settings_state() {
+    sql "$1" -e 'SELECT account_id,HEX(document),updated_at FROM jamera_account_settings ORDER BY account_id;
+                 SELECT character_id,HEX(document),updated_at FROM jamera_character_settings ORDER BY character_id;' | sha256sum
+}
+sql -e 'CREATE DATABASE settings_restored'
+docker exec -e MYSQL_PWD="$password" "$name" mariadb-dump -uroot --single-transaction --hex-blob ot_teste3 | sql settings_restored
+[[ $(settings_state ot_teste3) == "$(settings_state settings_restored)" ]]
+sql ot_teste3 -e 'DELETE FROM players WHERE id=3967600 AND account_id=3967600'
+[[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM jamera_character_settings') == 1 ]]
+[[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM jamera_account_settings') == 2 ]]
+sql ot_teste3 -e 'DELETE FROM accounts WHERE id IN (3967600,3967601)'
+[[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM jamera_character_settings') == 0 ]]
+[[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM jamera_account_settings') == 0 ]]
+[[ $(saved_state ot_teste3) == "$original" ]]
+
 # MariaDB commits DDL implicitly. Retry the first statement after a later
 # statement fails, and only record the version after the whole file succeeds.
 printf '%s\n' 'CREATE TABLE IF NOT EXISTS migration_probe (id INT PRIMARY KEY);' \
