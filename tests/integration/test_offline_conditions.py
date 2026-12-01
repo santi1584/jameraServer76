@@ -9,13 +9,17 @@ from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD, HOST, PORT, START
 @contextmanager
 def rental(server):
     if os.environ.get("JAMERA_TEST_WORLD") != "small":
-        yield False
+        try:
+            yield False
+        finally:
+            server.restart()  # Remove the ephemeral NPC even if an assertion fails.
         return
     # The shipped full map has no rents. The fixture has one 20-gold rental.
     compose = server._compose
     env = server.baseline
     compose("stop", "otserv", env_overrides=env)
     saved = server.sql("SELECT id,owner,paid,warnings,lastwarning FROM houses WHERE id=70420")
+    access = server.sql("SELECT CONCAT(listid, ':', HEX(list)) FROM house_lists WHERE house_id=70420")
     try:
         server.sql("REPLACE INTO houses (id,owner,paid,warnings,lastwarning) VALUES (70420,9810,0,0,0)")
         compose("start", "otserv", env_overrides=env)
@@ -27,6 +31,9 @@ def rental(server):
         if saved:
             fields = ",".join(str(int(field)) for field in saved.split())
             server.sql(f"INSERT INTO houses (id,owner,paid,warnings,lastwarning) VALUES ({fields})")
+            for row in access.splitlines():
+                list_id, contents = row.split(":")
+                server.sql(f"INSERT INTO house_lists VALUES (70420,{int(list_id)},UNHEX('{contents}'))")
         compose("start", "otserv", env_overrides=env)
         wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
 
@@ -74,13 +81,18 @@ def test_offline_updates_preserve_a_real_spell_condition(connect, server_control
 
         restored = connect("Condition Owner", account=7601)
         ask("check light", "Light result 1")
+        ask("transfer one", "Transfer result 1")
+        ask("check light", "Light result 1")
         restored.logout()
         restored.wait_closed(10)
 
+        assert int(sql(balance)) == expected + 2
+        assert sql(blob)
+
         sql("UPDATE players SET conditions='' WHERE id=9810")
         ask("transfer one", "Transfer result 1")
-        assert int(sql(balance)) == expected + 2
+        assert int(sql(balance)) == expected + 3
         assert sql(blob) == ""
         donor.logout()
         donor.wait_closed(10)
-        assert sql("SELECT balance FROM players WHERE id=9811") == "98"
+        assert sql("SELECT balance FROM players WHERE id=9811") == "97"
