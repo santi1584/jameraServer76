@@ -13,17 +13,25 @@ def test_stopping_server_saves_online_player(connect, server_control, measuremen
     compose = server_control._compose
     environment = server_control.baseline
     custom_rent = os.environ.get("JAMERA_TEST_WORLD") == "small"
+    # Quentin respawns at (32370,32241,7) and can legally displace a login
+    # at the temple. Use vacant marble tiles for the exact restart assertion.
+    start = (128, 128, 7) if custom_rent else (32369, 32232, 7)
+    compose("stop", "otserv", env_overrides=environment)
+    server_control.sql(f"""
+        UPDATE players SET posx={start[0]},posy={start[1]},posz={start[2]}
+        WHERE id=9701 AND account_id=7600
+    """)
     if custom_rent:
         # The shipped XML has zero rent. The small test world also exercises
         # an unpaid custom house that would be evicted by an ordinary rent pass.
-        compose("stop", "otserv", env_overrides=environment)
         server_control.sql("""
             REPLACE INTO houses (id,owner,paid,warnings,lastwarning) VALUES (70420,9701,0,7,0);
             UPDATE players SET balance=0 WHERE id=9701 AND account_id=7600;
         """)
-        compose("start", "otserv", env_overrides=environment)
-        wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
+    compose("start", "otserv", env_overrides=environment)
+    wait_until_ready(HOST, PORT, STARTUP_TIMEOUT)
     player = connect("Shutdown Test")
+    assert tuple(player.position) == start
     _, move = step_somewhere(player)
     position_query = "SELECT posx,posy,posz FROM players WHERE id=9701 AND account_id=7600"
     assert tuple(map(int, server_control.sql(position_query).split())) != tuple(move.to_pos)
