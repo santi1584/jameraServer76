@@ -95,7 +95,7 @@ for scope in account character; do
     [[ $(sql ot_teste3 -e "SELECT HEX(document) FROM $table WHERE $owner=3967600") == 7B2278223A22C3A9227D ]]
     [[ $(sql ot_teste3 -e "SELECT OCTET_LENGTH(document) FROM $table WHERE $owner=3967601") == 4096 ]]
     stamp=$(sql ot_teste3 -e "SELECT updated_at FROM $table WHERE $owner=3967600")
-    sql ot_teste3 -e "UPDATE $table SET document=0x7B7D WHERE $owner=3967600"
+    sql ot_teste3 -e "UPDATE $table SET document=0x00275C0AFFC3A9 WHERE $owner=3967600"
     [[ $(sql ot_teste3 -e "SELECT updated_at>'$stamp' FROM $table WHERE $owner=3967600") == 1 ]]
     if sql ot_teste3 -e "SET SESSION sql_mode=''; UPDATE $table SET document=REPEAT('x',4097) WHERE $owner=3967601"; then
         echo "Stored oversized $scope document" >&2; exit 1
@@ -108,7 +108,14 @@ settings_state() {
                  SELECT character_id,HEX(document),updated_at FROM jamera_character_settings ORDER BY character_id;' | sha256sum
 }
 sql -e 'CREATE DATABASE settings_restored'
-docker exec -e MYSQL_PWD="$password" "$name" mariadb-dump -uroot --single-transaction --hex-blob ot_teste3 | sql settings_restored
+mkdir "$work/backups/populated"
+docker run --rm --network "$name" --user "$(id -u):$(id -g)" --read-only --tmpfs /tmp --cap-drop ALL \
+    -e MARIADB_DATABASE=ot_teste3 -e MARIADB_USER=otserv -e MARIADB_PASSWORD="$password" \
+    -e BACKUP_HOST="$name" -v "$work/backups/populated:/backups" -v "$root/docker/backup.sh:/backup.sh:ro" \
+    --entrypoint sh "$image" /backup.sh once
+populated=("$work/backups/populated/"*.sql.gz)
+[[ ${#populated[@]} == 1 && -s "${populated[0]}" ]]
+gzip -dc "${populated[0]}" | sql settings_restored
 [[ $(settings_state ot_teste3) == "$(settings_state settings_restored)" ]]
 sql ot_teste3 -e 'DELETE FROM players WHERE id=3967600 AND account_id=3967600'
 [[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM jamera_character_settings') == 1 ]]
