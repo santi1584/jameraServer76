@@ -1671,7 +1671,7 @@ bool Commands::setWaypoints(Creature* creature, const std::string &cmd, const st
     DBInsert stmt(db);  
  
     stmt.setQuery("INSERT INTO `waypoints` (`name` , `x`, `y`, `z`) VALUES ");      
-    query << "\"" << tmp << "\", " << pos.x << ", " << pos.y << ", " << pos.z;
+    query << db->escapeString(tmp) << ", " << pos.x << ", " << pos.y << ", " << pos.z;
  
     if(!stmt.addRow(query.str()))
 	sucess = false;
