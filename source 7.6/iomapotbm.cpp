@@ -300,6 +300,7 @@ bool IOMapOTBM::loadMap(Map* map, const std::string& identifier)
 							}
 							else{
 								map->addLoadedItem(tile, item);
+								item->loadedOnMap = true;
 							}
 							
 							break;
@@ -336,6 +337,7 @@ bool IOMapOTBM::loadMap(Map* map, const std::string& identifier)
 								}
 								else{
 									map->addLoadedItem(tile, item);
+									item->loadedOnMap = true;
 
 									// TESTING
 									if(isHouseTile){

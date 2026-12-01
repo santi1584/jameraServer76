@@ -69,7 +69,6 @@ void Map::addLoadedItem(Tile* tile, Item* item)
 	if(item->isGroundTile() && tile->ground != item)
 		extraMapGrounds.push_back(item);
 	item->__startDecaying();
-	item->loadedOnMap = true;
 }
 
 bool Map::loadMap(const std::string& identifier, const std::string& type)
