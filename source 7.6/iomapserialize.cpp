@@ -330,11 +330,17 @@ bool IOMapSerialize::loadMapBinary(Map* map)
 {
 	Database* db = Database::instance();
  
-	DBResult* result = db->storeQuery("SELECT `data` FROM `map_store`;");
- 	if(!result)
- 		return false;
- 
+	// A successful empty table produces one row with has_house = 0.
+	// A refused SELECT still produces no result, which must stop startup.
+	DBResult* result = db->storeQuery(
+		"SELECT m.house_id IS NOT NULL AS has_house, m.data AS data "
+		"FROM (SELECT 1 AS sentinel) AS seed LEFT JOIN map_store AS m ON 1=1");
+	if(!result)
+		return false;
+
 	do {
+		if(!result->getDataInt("has_house"))
+			continue;
 		unsigned long attrSize = 0;
 		const char* attr = result->getDataStream("data", attrSize);
 		PropStream propStream;
