@@ -76,6 +76,12 @@ VALUES (9732, 'Rune Hunter', 7601, 1, 1, 1, 26, 232500, 20, 300, 300, 400, 400, 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
+-- Ordinary characters used only for offline save/condition checks.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, mana, manamax,
+                     health, healthmax, balance, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9810, 'Condition Owner', 7601, 1, 1, 1, 8, 4200, 100, 100, 150, 150, 100, 400, 0, 0, 0, '', 0, 3),
+       (9811, 'Condition Donor', 7601, 1, 1, 1, 8, 4200, 100, 100, 150, 150, 100, 400, 0, 0, 0, '', 0, 3);
+
 -- Visitor at the shipped druid teacher's spawn.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)
