@@ -126,11 +126,14 @@ jobs:
           docker run --rm --entrypoint bash jamera-sanitizer-otserv -ec '
             for attempt in {1..20}; do
               echo "instrumented startup $attempt"
-              ASAN_OPTIONS=verbosity=1 /app/otserv --help > /tmp/probe 2>&1 || {
-                cat /tmp/probe
+              ASAN_OPTIONS=verbosity=1 /app/otserv --help > /tmp/probe.out 2>/tmp/probe.err || {
+                cat /tmp/probe.out /tmp/probe.err
                 exit 1
               }
-              grep -q "^Usage: otserv" /tmp/probe
+              grep -q "^Usage: otserv" /tmp/probe.out || {
+                cat /tmp/probe.out /tmp/probe.err
+                exit 1
+              }
             done'
           python -m pip install -r tests/integration/requirements.txt
           bash tests/test-sanitizer-reports.sh

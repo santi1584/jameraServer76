@@ -954,8 +954,13 @@ void LuaScriptInterface::popPosition(lua_State *L, Position& position, uint32_t&
 
 uint32_t LuaScriptInterface::popNumber(lua_State *L)
 {
-	lua_pop(L,1);
-	return (uint32_t)lua_tonumber(L, 0);
+	const lua_Number number = lua_tonumber(L, -1);
+	lua_pop(L, 1);
+	// Lua numbers represent both unsigned IDs and signed game values.
+	// Convert through a signed integer before reducing to the 32-bit slot.
+	if(number >= INT32_MIN && number <= UINT32_MAX)
+		return static_cast<uint32_t>(static_cast<int64_t>(number));
+	return 0;
 }
 
 double LuaScriptInterface::popFloatNumber(lua_State *L)

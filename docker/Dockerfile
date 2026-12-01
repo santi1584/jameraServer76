@@ -120,7 +120,8 @@ RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan8 libubsan1; fi \
 
 # Non-root user. UID/GID 1000 matches the typical host user on Linux/Mac so
 # bind-mounted volumes (if any) don't end up owned by root.
-RUN usermod -l otserv -d /home/otserv -m ubuntu && groupmod -n otserv ubuntu
+RUN usermod -G '' -l otserv -d /home/otserv -m ubuntu && groupmod -n otserv ubuntu \
+  && test "$(id -G otserv)" = 1000
 
 WORKDIR /app
 
