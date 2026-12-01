@@ -54,6 +54,7 @@ public:
 	static int32_t despawnRadius;
 	
 	virtual ~Monster();
+	void clearCreatureReferences();
 
 	virtual Monster* getMonster() {return this;};
 	virtual const Monster* getMonster() const {return this;};

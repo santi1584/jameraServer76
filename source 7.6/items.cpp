@@ -144,7 +144,10 @@ Items::~Items()
 
 void Items::clear()
 {
-	//TODO. clear items?
+	for(uint32_t id = 0; id < items.size(); ++id){
+		delete items.getElement(id);
+		items.addElement(NULL, id);
+	}
 }
 
 bool Items::reload()

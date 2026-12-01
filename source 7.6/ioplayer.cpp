@@ -440,9 +440,7 @@ bool IOPlayer::savePlayer(Player* player)
 			return false;
 		}
 
-		transaction.commit();
-
-		return true;
+		return transaction.commit();
 	}
 	db->freeResult(result);
 
@@ -857,7 +855,7 @@ bool IOPlayer::internalHasFlag(uint32_t groupId, PlayerFlags value)
 {
 	PlayerGroupMap::const_iterator it = playerGroupMap.find(groupId);
 	if(it != playerGroupMap.end())
-		return (0 != (it->second->m_flags & ((uint64_t)1 << value)));
+		return (0 != (it->second.m_flags & ((uint64_t)1 << value)));
 
 	Database* db = Database::instance();
 	DBResult* result;
@@ -877,7 +875,7 @@ const PlayerGroup* IOPlayer::getPlayerGroup(uint32_t groupid)
 	PlayerGroupMap::const_iterator it = playerGroupMap.find(groupid);
 
 	if(it != playerGroupMap.end()){
-		return it->second;
+		return &it->second;
 	}
 	else{
 		Database* db = Database::instance();
@@ -887,18 +885,16 @@ const PlayerGroup* IOPlayer::getPlayerGroup(uint32_t groupid)
 		query << "SELECT * FROM `groups` WHERE `id`= " << groupid;
 
 		if((result = db->storeQuery(query.str()))){
-			PlayerGroup* group = new PlayerGroup;
+			PlayerGroup& group = playerGroupMap[groupid];
 
-			group->m_name = result->getDataString("name");
-			group->m_flags = result->getDataLong("flags");
-			group->m_access = result->getDataInt("access");
-			group->m_maxDepotItems = result->getDataInt("maxdepotitems");
-			group->m_maxVip = result->getDataInt("maxviplist");
-
-			playerGroupMap[groupid] = group;
+			group.m_name = result->getDataString("name");
+			group.m_flags = result->getDataLong("flags");
+			group.m_access = result->getDataInt("access");
+			group.m_maxDepotItems = result->getDataInt("maxdepotitems");
+			group.m_maxVip = result->getDataInt("maxviplist");
 
 			db->freeResult(result);
-			return group;
+			return &group;
 		}
 	}
 	return NULL;

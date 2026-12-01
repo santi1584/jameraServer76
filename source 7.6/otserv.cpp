@@ -27,6 +27,7 @@
 #include <sstream>
 #include <fstream>
 
+#include <boost/io/ios_state.hpp>
 #include <boost/thread.hpp>
 #include <boost/asio.hpp>
 #include <stdlib.h>
@@ -136,6 +137,9 @@ int main(int argc, char *argv[])
 
 	boost::shared_ptr<std::ofstream> logfile;
 	boost::shared_ptr<std::ofstream> errfile;
+	// Restore both streams before either destination file is destroyed.
+	boost::io::ios_rdbuf_saver restoreOutput(std::cout);
+	boost::io::ios_rdbuf_saver restoreErrors(std::cerr);
 	if(g_command_opts.logfile != ""){
 		logfile.reset(new std::ofstream(g_command_opts.logfile.c_str(),
 			(g_command_opts.truncate_log? std::ios::trunc : std::ios::app) | std::ios::out)
@@ -212,9 +216,16 @@ int main(int argc, char *argv[])
 #endif
 
 
+	boost::asio::io_service service;
 #if defined __WINDOWS__ || defined WIN32
 	//nothing yet
 #else
+	// No game sessions exist during loading. Exit even if a failed loader is waiting for input.
+	struct sigaction earlyStop = {};
+	earlyStop.sa_handler = [](int) { _exit(EXIT_SUCCESS); };
+	sigemptyset(&earlyStop.sa_mask);
+	sigaction(SIGTERM, &earlyStop, NULL);
+	sigaction(SIGINT, &earlyStop, NULL);
 	// ignore sigpipe...
 	struct sigaction sigh;
 	sigh.sa_handler = SIG_IGN;
@@ -230,14 +241,32 @@ int main(int argc, char *argv[])
     
     int port = g_config.getNumber(ConfigManager::PORT);
 
-	Server server(INADDR_ANY, port);
+#if !defined(__WINDOWS__) && !defined(WIN32)
+	boost::asio::signal_set stopSignals(service, SIGTERM, SIGINT);
+	stopSignals.async_wait([](const boost::system::error_code& error, int signal) {
+		if(!error){
+			std::cout << "[Shutdown] Received signal " << signal << std::endl;
+			Dispatcher::getDispatcher().addTask(createTask(
+				boost::bind(&Game::beginShutdown, &g_game, false)));
+		}
+	});
+#endif
+	Server server(service, INADDR_ANY, port);
 	std::cout << "[done]" << std::endl << ":: Tibia World RPG OldSchool Server Running..." << std::endl;
 	g_server = &server;
 	server.run();
+	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+		Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::finishShutdown, &g_game)));
+		Scheduler::getScheduler().join();
+		Dispatcher::getDispatcher().join();
+		// Item destructors can still consult the live Lua unique-item registry.
+		g_game.releaseMap();
+	}
     
 #if defined __EXCEPTION_TRACER__
     mainExceptionHandler.RemoveHandler();
 #endif
+	return g_game.failedShutdownSave() ? EXIT_FAILURE : EXIT_SUCCESS;
 }
 
 bool parseCommandLine(CommandLineOptions& opts, std::vector<std::string> args)

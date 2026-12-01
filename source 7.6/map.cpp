@@ -57,7 +57,18 @@ Map::Map()
 
 Map::~Map()
 {
-	//
+	for(std::vector<Item*>::iterator it = extraMapGrounds.begin(); it != extraMapGrounds.end(); ++it)
+		(*it)->releaseThing2();
+}
+
+void Map::addLoadedItem(Tile* tile, Item* item)
+{
+	tile->__internalAddThing(item);
+	// A tile exposes only its first ground. Retain the loader reference
+	// for any additional ground, which may have a script ID or decay timer.
+	if(item->isGroundTile() && tile->ground != item)
+		extraMapGrounds.push_back(item);
+	item->__startDecaying();
 }
 
 bool Map::loadMap(const std::string& identifier, const std::string& type)
@@ -368,8 +379,8 @@ void Map::getSpectatorsInternal(SpectatorVec& list, const Position& centerPos, b
 								if((nx + lx >= floorx1 && nx + lx <= floorx2) && (ny + ly >= floory1 && ny + ly <= floory2)){
 									Tile* tile;
 									if((tile = floor->tiles[(nx + lx) & FLOOR_MASK][(ny + ly) & FLOOR_MASK])){
-										for(uint32_t i = 0; i < tile->creatures.size(); ++i){
-											Creature* creature = tile->creatures[i];
+										for(uint32_t i = 0; i < tile->getCreatures().size(); ++i){
+											Creature* creature = tile->getCreatures()[i];
 											if(checkforduplicate) {
 												if(std::find(oldList.begin(), oldList.end(), creature) == oldList.end()){
 													oldList.push_back(creature);
@@ -1199,7 +1210,7 @@ int32_t AStarNodes::getMapWalkCost(const Creature* creature, AStarNode* node,
 int32_t AStarNodes::getTileWalkCost(const Creature* creature, const Tile* tile)
 {
 	int cost = 0;
-	if(!tile->creatures.empty()){
+	if(!tile->getCreatures().empty()){
 		//destroy creature cost
 		cost += MAP_NORMALWALKCOST * 3;
 	}
@@ -1230,6 +1241,14 @@ Floor::Floor()
 		for(unsigned int j = 0; j < FLOOR_SIZE; ++j){
 			tiles[i][j] = 0;
 		}
+	}
+}
+
+Floor::~Floor()
+{
+	for(unsigned int x = 0; x < FLOOR_SIZE; ++x){
+		for(unsigned int y = 0; y < FLOOR_SIZE; ++y)
+			delete tiles[x][y];
 	}
 }
 

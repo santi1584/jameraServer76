@@ -5,8 +5,37 @@ on:
     branches: ['**']
   pull_request:
 
+# Retain independent controls and every master run. On a ready PR a newer
+# revision supersedes the older integration result.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft && github.run_attempt == '1' }}
+
 jobs:
+  duplicate-push:
+    name: ${{ github.event_name == 'pull_request' && format('CI integration commit {0}', github.sha) || 'Check for an identical PR suite' }}
+    if: github.event_name == 'pull_request' || github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.coverage.outputs.found }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify the event's checked-out merge commit
+        if: github.event_name == 'pull_request'
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - id: coverage
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/ci/duplicate_push.py >> "$GITHUB_OUTPUT"
+
   lua-tests:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: npcsystem Lua tests
     runs-on: ubuntu-latest
     steps:
@@ -15,8 +44,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Run tests
         run: tests/run-lua-tests.sh
+      - name: Verify identical-run selection
+        run: python3 -m unittest discover -s tests/ci
 
   server-build:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: otserv Docker build
     runs-on: ubuntu-latest
     steps:
@@ -41,6 +74,8 @@ jobs:
           retention-days: 1
 
   db-backup:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: database backup and restore
     runs-on: ubuntu-latest
     steps:
@@ -53,6 +88,7 @@ jobs:
   integration-tests:
     name: End-to-end tests (${{ matrix.world }} world)
     needs: server-build
+    if: "!cancelled() && needs.server-build.result == 'success'"
     strategy:
       fail-fast: false
       matrix:
@@ -81,6 +117,8 @@ jobs:
         run: tests/run-integration-tests.sh -v
 
   sanitizer:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
     name: AddressSanitizer and UndefinedBehaviorSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -122,9 +160,57 @@ jobs:
           bash tests/test-sanitizer-reports.sh
           export JAMERA_TEST_SANITIZER_REPORTS="$RUNNER_TEMP/sanitizer-reports"
           sudo install -d -o 1000 -g 1000 -m 755 "$JAMERA_TEST_SANITIZER_REPORTS"
-          JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py
+          JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py test_shutdown.py
           tests/run-integration-tests.sh -v
       - name: Check reports from every server container
         if: always()
         run: |
           sudo bash tests/check-sanitizer-reports.sh "$RUNNER_TEMP/sanitizer-reports"
+
+  profile-world:
+    name: Paired native world startup measurements
+    if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'profile-world')
+    needs: server-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: benchmark-base
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: benchmark-base
+          file: benchmark-base/docker/Dockerfile
+          platforms: linux/amd64
+          cache-from: type=gha,scope=otserv-amd64
+          tags: jamera-profile-base:local
+          load: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: otserv-amd64
+          path: ${{ runner.temp }}
+      - name: Alternate six fresh logins per map on this runner
+        env:
+          JAMERA_TEST_NO_BUILD: '1'
+          JAMERA_TEST_PROJECT: jamera-profile
+        run: |
+          python -m pip install -r tests/integration/requirements.txt
+          docker load -i "$RUNNER_TEMP/otserv.tar"
+          for world in small full; do
+            export JAMERA_TEST_WORLD="$world"
+            for revision in base candidate candidate base base candidate; do
+              case "$revision" in
+                base) image=jamera-profile-base:local ;;
+                candidate) image=jamera-ci-otserv:latest ;;
+              esac
+              docker tag "$image" jamera-profile-otserv:latest
+              echo "[profile] world=$world revision=$revision"
+              tests/run-integration-tests.sh -q test_login_world.py
+            done
+          done

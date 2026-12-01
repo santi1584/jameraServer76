@@ -1,2 +1,4 @@
 <?xml version="1.0"?>
-<houses/>
+<houses>
+  <house name="Test Rental" houseid="70420" entryx="113" entryy="144" entryz="7" rent="20" townid="3" size="1"/>
+</houses>

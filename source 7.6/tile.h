@@ -23,6 +23,8 @@
 #ifndef __OTSERV_TILE_H__
 #define __OTSERV_TILE_H__
 
+#include <memory>
+
 #include "cylinder.h"
 #include "item.h"
 
@@ -84,20 +86,21 @@ public:
 
 	~Tile()
 	{
-#ifdef _DEBUG
-		delete ground;
+		if(ground){
+			ground->setParent(NULL);
+			ground->releaseThing2();
+		}
 
 		ItemVector::iterator it;
 		for(it = topItems.begin(); it != topItems.end(); ++it){
-			delete *it;
+			(*it)->setParent(NULL);
+			(*it)->releaseThing2();
 		}
-		topItems.clear();
 
 		for(it = downItems.begin(); it != downItems.end(); ++it){
-			delete *it;
+			(*it)->setParent(NULL);
+			(*it)->releaseThing2();
 		}
-		downItems.clear();
-#endif // _DEBUG
 	}
 
 	virtual int getThrowRange() const {return 0;};
@@ -105,7 +108,6 @@ public:
 
 	Item*          ground;
 	ItemVector     topItems;
-	CreatureVector creatures;
 	ItemVector     downItems;
 	QTreeLeafNode* qt_node;
 
@@ -117,6 +119,10 @@ public:
 	BedItem* getBedItem() const;
 	//]
 
+	const CreatureVector& getCreatures() const
+	{
+		return occupiedCreatures ? *occupiedCreatures : emptyCreatures;
+	}
 	Creature* getTopCreature();
 	Item* getTopTopItem();
 	Item* getTopDownItem();
@@ -207,6 +213,11 @@ protected:
 	uint32_t thingCount;
 	Position tilePos;
 	uint32_t m_flags;
+
+private:
+	void addTileCreature(Creature* creature);
+	static const CreatureVector emptyCreatures;
+	std::unique_ptr<CreatureVector> occupiedCreatures;
 };
 
 #endif

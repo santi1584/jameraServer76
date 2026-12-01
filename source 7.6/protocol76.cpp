@@ -262,6 +262,11 @@ void Protocol76::deleteProtocolTask()
 
 bool Protocol76::login(const std::string& name)
 {
+	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+		disconnectClient(0x14, "Server is shutting down.");
+		return false;
+	}
+
 	//dispatcher thread
 	Player* _player = g_game.getPlayerByName(name);
 	if(!_player || g_config.getNumber(ConfigManager::ALLOW_CLONES)){
@@ -373,6 +378,11 @@ bool Protocol76::connect(uint32_t playerId)
 {
 	unRef();
 	eventConnect = 0;
+	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+		disconnectClient(0x14, "Server is shutting down.");
+		return false;
+	}
+
 	Player* _player = g_game.getPlayerByID(playerId);
 	if(!_player || _player->isRemoved() || _player->client){
 		disconnectClient(0x14, "You are already logged in.");
@@ -811,7 +821,7 @@ void Protocol76::GetTileDescription(const Tile* tile, NetworkMessage_ptr msg)
 		}
 
 		CreatureVector::const_iterator itc;
-		for(itc = tile->creatures.begin(); ((itc != tile->creatures.end()) && (count < 10)); ++itc){
+		for(itc = tile->getCreatures().begin(); ((itc != tile->getCreatures().end()) && (count < 10)); ++itc){
 #ifdef __PB_GMINVISIBLE__
 			if((*itc)->isGmInvis() && !player->canSeeGmInvis((*itc)))
 				continue;
