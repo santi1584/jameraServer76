@@ -85,6 +85,7 @@ class ServerControl:
         if overlay := os.environ.get("JAMERA_TEST_COMPOSE_OVERLAY"):
             self.command.extend(["-f", overlay])
         self.baseline = os.environ.get("OTSERV_CONFIG_OVERRIDES", "")
+        self.failed_config_logs = None
 
     def _compose(self, *args: str, env_overrides: str, capture: bool = False) -> str:
         env = dict(os.environ, OTSERV_CONFIG_OVERRIDES=env_overrides)
@@ -123,6 +124,9 @@ class ServerControl:
         self.restart(overrides)
         try:
             yield self
+        except BaseException:
+            self.failed_config_logs = self.recent_logs()
+            raise
         finally:
             self.restart()
 
@@ -144,6 +148,14 @@ class ServerControl:
         """Output of the current otserv container."""
         return self._compose("logs", "--no-color", "otserv", env_overrides=self.baseline, capture=True)
 
+    def recent_logs(self) -> str:
+        try:
+            return subprocess.check_output(
+                [*self.command, "logs", "--no-color", "--tail=100", "otserv"],
+                stderr=subprocess.STDOUT, text=True, errors="replace", timeout=10)
+        except (OSError, subprocess.SubprocessError) as error:
+            return f"Could not read otserv logs: {error}"
+
 
 @pytest.fixture(scope="session")
 def server():
@@ -159,6 +171,19 @@ def server_control(server):
     if not (project and compose_file):
         pytest.skip("needs JAMERA_TEST_COMPOSE_PROJECT/FILE (run via tests/run-integration-tests.sh)")
     return ServerControl(project, compose_file)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    project = os.environ.get("JAMERA_TEST_COMPOSE_PROJECT")
+    compose_file = os.environ.get("JAMERA_TEST_COMPOSE_FILE")
+    if report.when == "call" and report.failed and project and compose_file:
+        control = item.funcargs.get("server_control") or ServerControl(project, compose_file)
+        logs = control.failed_config_logs if control.failed_config_logs is not None else control.recent_logs()
+        control.failed_config_logs = None
+        report.sections.append(("Game server at failure", logs))
 
 
 @pytest.fixture
