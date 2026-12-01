@@ -483,7 +483,7 @@ void mainLoader(const CommandLineOptions& command_opts)
 		exit(-1);
 	}
 	std::cout << ":: Worldtype: " << asUpperCaseString(worldType) << std::endl;
-	
+
 	std::cout << ":: Cleaning online players info... " << std::flush;
 	if(!IOPlayer::instance()->cleanOnlineInfo()){
 		std::stringstream errormsg;
@@ -491,7 +491,7 @@ void mainLoader(const CommandLineOptions& command_opts)
 		ErrorMessage(errormsg.str().c_str());
 		exit(-1);
 	}
-	std::cout << "[done]" << std::endl;		
+	std::cout << "[done]" << std::endl;
 
 	#ifdef __SKULLSYSTEM__
 	std::cout << ":: Skulls enabled" << std::endl;
@@ -519,7 +519,7 @@ void mainLoader(const CommandLineOptions& command_opts)
 		g_config.getString(ConfigManager::MAP_KIND))){
 		exit(-1);
 	}
-	
+
 	g_game.setGameState(GAME_STATE_INIT);
 	if(!g_game.loadGameState()){
 		std::cerr << "Unable to load global script storage; refusing to open the world." << std::endl;
