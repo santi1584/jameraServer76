@@ -143,21 +143,8 @@ void Game::setGameState(GameState_t newState)
 			}
 
 			case GAME_STATE_SHUTDOWN:
-			{
-				gameState = GAME_STATE_SHUTDOWN;
-				//kick all players that are still online
-				AutoList<Player>::listiterator it = Player::listPlayer.list.begin();
-				while(it != Player::listPlayer.list.end()){
-					(*it).second->kickPlayer();
-					it = Player::listPlayer.list.begin();
-				}
-				
-				saveGameState(true, false, false);
-
-				Dispatcher::getDispatcher().addTask(createTask(
-					boost::bind(&Game::shutdown, this)));
-				break;
-			}
+				beginShutdown(true);
+				return;
 
 			case GAME_STATE_STARTUP:
 			case GAME_STATE_CLOSED:
@@ -168,6 +155,19 @@ void Game::setGameState(GameState_t newState)
 		}
 		gameState = newState;
 	}
+}
+
+void Game::beginShutdown(bool settleRent)
+{
+	if(gameState == GAME_STATE_SHUTDOWN)
+		return;
+
+	gameState = GAME_STATE_SHUTDOWN;
+	while(!Player::listPlayer.list.empty())
+		Player::listPlayer.list.begin()->second->kickPlayer();
+
+	saveGameState(true, false, false, settleRent);
+	Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::shutdown, this)));
 }
 
 /*void Game::saveGameState()
@@ -188,7 +188,7 @@ void Game::callSave()
     //on their own interval (callMapSave) instead of on every simple save.
     bool saveMap = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE) <= 0;
     Scheduler::getScheduler().addEvent(createSchedulerTask(500, 
-        boost::bind(&Game::saveGameState, this, saveMap, true, true)));
+        boost::bind(&Game::saveGameState, this, saveMap, true, true, true)));
 }
 
 void Game::callMapSave()
@@ -204,7 +204,7 @@ void Game::callMapSave()
     }
 }
 
-void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
+void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bool settleRent)
 {    
     //set start time
     uint64_t start = OTSYS_TIME();
@@ -225,8 +225,8 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
 		}
 	}
 	
-	//pay houses
-    Houses::getInstance().payHouses();
+    if(settleRent)
+        Houses::getInstance().payHouses();
 	
     //save map (houses and their items). The periodic save skips the items,
     //which are the expensive part, but still writes the house table so rent
@@ -253,7 +253,7 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
     }
 }
 
-void Game::cleanGameState(uint32_t minutes, bool countFrequence)
+void Game::cleanGameState(uint32_t minutes, bool countFrequence, bool settleRent)
 {
     if(minutes > 0){
         std::stringstream messsageBeforeClean;

@@ -243,7 +243,7 @@ int main(int argc, char *argv[])
 		if(!error){
 			std::cout << "[Shutdown] Received signal " << signal << std::endl;
 			Dispatcher::getDispatcher().addTask(createTask(
-				boost::bind(&Game::setGameState, &g_game, GAME_STATE_SHUTDOWN)));
+				boost::bind(&Game::beginShutdown, &g_game, false)));
 		}
 	});
 #endif

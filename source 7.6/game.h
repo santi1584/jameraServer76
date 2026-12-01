@@ -464,11 +464,12 @@ public:
 	GameState_t getGameState();
 	void reportSaveFailure() { if(gameState == GAME_STATE_SHUTDOWN) shutdownSaveFailed = true; }
 	bool failedShutdownSave() const { return shutdownSaveFailed; }
+	void beginShutdown(bool settleRent);
 	void setGameState(GameState_t newState);	
 	void callSave();
 	void callMapSave();
-	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence);
-	void cleanGameState(uint32_t warnBefore, bool countFrequence);
+	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bool settleRent = true);
+	void cleanGameState(uint32_t warnBefore, bool countFrequence, bool settleRent = true);
 	uint32_t cleanMap();
 	void beforeServerSave(uint32_t minutes);
 	void serverSaveNow();
