@@ -118,3 +118,5 @@ each map the job alternates three cold-process starts per revision, each with a
 fresh database volume and a decoded game login. The log reports map loading
 time, time to login, container memory, process RSS and the process high-water
 mark. Later starts can use the runner's filesystem cache.
+
+The disposable server schedules daily maintenance roughly twelve hours after each start. A test can set `serverSaveHour` explicitly. The deployed world keeps its configured maintenance hour.
