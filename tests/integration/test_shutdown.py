@@ -10,12 +10,12 @@ from conftest import HOST, PORT, STARTUP_TIMEOUT, wait_until_ready
 from test_walk import step_somewhere
 
 
-def lifecycle_time(logs, level, message):
+def lifecycle_time(logs, level, message, previous=0):
     timestamp = r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)"
     pattern = rf"(?:^|\|\s*){timestamp} \[{level}\] {re.escape(message)}"
     matches = list(re.finditer(pattern, logs, flags=re.MULTILINE))
-    assert len(matches) == 1, f"expected one timestamped {level} line for {message!r}, got {len(matches)}"
-    event = matches[0]
+    assert len(matches) == previous + 1, f"expected one new timestamped {level} line for {message!r}"
+    event = matches[-1]
     stamp = datetime.strptime(event.group(1), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
     return stamp, event.start()
 
@@ -92,6 +92,8 @@ def test_shutdown_reports_rejected_house_save(server_control):
     compose = server_control._compose
     environment = server_control.baseline
     cid = compose("ps", "-q", "otserv", env_overrides=environment, capture=True).strip()
+    message = "[Server Save] Failed to save houses"
+    previous_errors = server_control.logs().count("[ERROR] " + message)
     server_control.sql("INSERT INTO houses (id,owner,paid) VALUES (970001,0,17)")
     try:
         server_control.sql("""
@@ -104,9 +106,9 @@ def test_shutdown_reports_rejected_house_save(server_control):
                                     timeout=60, check=True)
             assert result.stdout.strip() == "1"
             assert server_control.sql("SELECT paid FROM houses WHERE id=970001") == "17"
-            logs = server_control.logs().rsplit(":: Starting Server...", 1)[-1]
+            logs = server_control.logs()
             assert "[Server Save] Failed to save houses" in logs
-            lifecycle_time(logs, "ERROR", "[Server Save] Failed to save houses")
+            lifecycle_time(logs, "ERROR", message, previous_errors)
         finally:
             server_control.sql("DROP TRIGGER reject_test_house_delete")
     finally:
@@ -118,6 +120,8 @@ def test_shutdown_reports_rejected_house_save(server_control):
 def test_shutdown_reports_rejected_player_save(connect, server_control):
     compose = server_control._compose
     environment = server_control.baseline
+    message = "Error while saving player: Shutdown Test"
+    previous_errors = server_control.logs().count("[ERROR] " + message)
     player = connect("Shutdown Test")
     previous = server_control.sql("SELECT posx,posy,posz FROM players WHERE id=9701")
     step_somewhere(player)
@@ -133,9 +137,9 @@ DELIMITER ;""")
         result = subprocess.run(["docker", "wait", cid], text=True, capture_output=True, timeout=60, check=True)
         assert result.stdout.strip() == "1"
         assert server_control.sql("SELECT posx,posy,posz FROM players WHERE id=9701") == previous
-        logs = server_control.logs().rsplit(":: Starting Server...", 1)[-1]
-        lifecycle_time(logs, "ERROR", "Error while saving player: Shutdown Test")
-        assert "[Server Save] Server has been saved in" not in logs
+        logs = server_control.logs()
+        lifecycle_time(logs, "ERROR", message, previous_errors)
+        assert "[Server Save] Server has been saved in" not in logs.rsplit(":: Starting Server...", 1)[-1]
     finally:
         server_control.sql("DROP TRIGGER reject_shutdown_move")
         compose("start", "otserv", env_overrides=environment)
