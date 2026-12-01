@@ -107,19 +107,23 @@ bool Actions::registerEvent(Event* event, xmlNodePtr p)
 		return false;
 
 	int value;
+	ActionUseMap* target;
 	if(readXMLInteger(p,"itemid",value)){
-		useItemMap[value] = action;
+		target = &useItemMap;
 	}
 	else if(readXMLInteger(p,"uniqueid",value)){
-		uniqueItemMap[value] = action;
+		target = &uniqueItemMap;
 	}
 	else if(readXMLInteger(p,"actionid",value)){
-		actionItemMap[value] = action;
+		target = &actionItemMap;
 	}
 	else{
 		return false;
 	}
 
+	Action*& previous = (*target)[value];
+	delete previous;
+	previous = action;
 	return true;
 }
 

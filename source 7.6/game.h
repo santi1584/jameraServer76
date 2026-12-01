@@ -110,6 +110,7 @@ public:
   Game();
 	~Game();
 	void startPeriodicTasks();
+	void releaseMap();
 
 	/**
 	  * Load a map.
@@ -431,6 +432,7 @@ public:
 
 	void cleanup();
 	void shutdown();
+	void finishShutdown();
 	void FreeThing(Thing* thing);
 
 	bool canThrowObjectTo(const Position& fromPos, const Position& toPos, bool checkLineOfSight = true,
@@ -460,6 +462,9 @@ public:
 	uint64_t getExperienceStage(uint32_t level);
 
 	GameState_t getGameState();
+	void reportSaveFailure() { if(gameState == GAME_STATE_SHUTDOWN) shutdownSaveFailed = true; }
+	bool failedShutdownSave() const { return shutdownSaveFailed; }
+	void beginShutdown(bool settleRent);
 	void setGameState(GameState_t newState);	
 	void callSave();
 	void callMapSave();
@@ -516,10 +521,11 @@ public:
 	bool cancelRuleViolation(Player* player);
 	bool closeRuleViolation(Player* player);
 
-	void doDeathDelay(Creature* creature);
+	void doDeathDelay(uint32_t creatureId);
 	void loadPlayersRecord();
 
 protected:
+	void persistGameState(bool saveMap, bool savePlayers, bool settleRent);
     bool playerSayCommand(Player* player, SpeakClasses type, const std::string& text);
 	bool playerSaySpell(Player* player, SpeakClasses type, const std::string& text);
 	bool playerWhisper(Player* player, const std::string& text);
@@ -576,6 +582,7 @@ protected:
 	uint16_t lastPlayersRecord;
 
 	GameState_t gameState;
+	bool shutdownSaveFailed = false;
 	WorldType_t worldType;
 
     public:

@@ -104,10 +104,15 @@ Creature()
 #endif
 }
 
-Monster::~Monster()
+void Monster::clearCreatureReferences()
 {
 	clearTargetList();
 	clearFriendList();
+}
+
+Monster::~Monster()
+{
+	clearCreatureReferences();
 
 #ifdef __ENABLE_SERVER_DIAGNOSTIC__
 	monsterCount--;

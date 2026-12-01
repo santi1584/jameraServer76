@@ -122,7 +122,7 @@ jobs:
           bash tests/test-sanitizer-reports.sh
           export JAMERA_TEST_SANITIZER_REPORTS="$RUNNER_TEMP/sanitizer-reports"
           sudo install -d -o 1000 -g 1000 -m 755 "$JAMERA_TEST_SANITIZER_REPORTS"
-          JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py
+          JAMERA_TEST_WORLD=full tests/run-integration-tests.sh -v test_login_world.py test_shutdown.py
           tests/run-integration-tests.sh -v
       - name: Check reports from every server container
         if: always()
