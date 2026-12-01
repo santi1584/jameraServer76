@@ -7,7 +7,7 @@ from tibia76 import Position, StepRefused
 
 
 def test_stopped_early_inputs_do_not_extend_item_use(connect, measurements):
-    player = connect("Action Test")
+    player = connect("Held Walker")
     backpack = player.initial_state().inventory[3].sprite_id
     source = Position(0xFFFF, 3, 0)
     origin = player.position
@@ -64,7 +64,7 @@ def test_stopped_early_inputs_do_not_extend_item_use(connect, measurements):
 
 def test_early_movement_keeps_longer_item_cooldown(connect, server_control):
     with server_control.config({"MinActionInterval": 1200}):
-        player = connect("Action Test")
+        player = connect("Held Walker")
         backpack = player.initial_state().inventory[3].sprite_id
         source = Position(0xFFFF, 3, 0)
         direction, _ = step_somewhere(player)
@@ -86,7 +86,7 @@ def test_early_movement_keeps_longer_item_cooldown(connect, server_control):
 
 def test_held_walk_cancels_pending_use_on_next_executed_step(connect, server_control, measurements):
     with server_control.config({"MinActionInterval": 1600}):
-        player = connect("Action Test")
+        player = connect("Held Walker")
         backpack = player.initial_state().inventory[3].sprite_id
         source = Position(0xFFFF, 3, 0)
         direction, _ = step_somewhere(player)
