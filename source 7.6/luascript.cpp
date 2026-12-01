@@ -19,6 +19,7 @@
 //////////////////////////////////////////////////////////////////////
 #include "otpch.h"
 
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <sstream>
@@ -954,8 +955,13 @@ void LuaScriptInterface::popPosition(lua_State *L, Position& position, uint32_t&
 
 uint32_t LuaScriptInterface::popNumber(lua_State *L)
 {
-	lua_pop(L,1);
-	return (uint32_t)lua_tonumber(L, 0);
+	const lua_Number number = lua_tonumber(L, -1);
+	lua_pop(L, 1);
+	// Lua numbers represent both unsigned IDs and signed game values.
+	// Convert through a signed integer before reducing to the 32-bit slot.
+	if(number >= INT32_MIN && number <= UINT32_MAX)
+		return static_cast<uint32_t>(static_cast<int64_t>(number));
+	return 0;
 }
 
 double LuaScriptInterface::popFloatNumber(lua_State *L)
@@ -1006,12 +1012,9 @@ int32_t LuaScriptInterface::getField(lua_State *L, const char *key)
 
 uint32_t LuaScriptInterface::getFieldU32(lua_State *L, const char *key)
 {
-	uint32_t result;
 	lua_pushstring(L, key);
 	lua_gettable(L, -2);  // get table[key]
-	result = (uint32_t)lua_tonumber(L, -1);
-	lua_pop(L, 1);  // remove number and key
-	return result;
+	return popNumber(L);
 }
 
 bool LuaScriptInterface::getFieldBool(lua_State *L, const char *key)
@@ -2504,14 +2507,20 @@ int LuaScriptInterface::luaDoPlayerAddSkillTry(lua_State *L)
 	}
 
 	uint32_t n = popNumber(L);
-	uint32_t skillid = popNumber(L);
+	const lua_Number skill = lua_tonumber(L, -1);
+	if(!lua_isnumber(L, -1) || !(skill >= SKILL_FIRST && skill <= SKILL_LAST) || std::floor(skill) != skill){
+		reportErrorFunc("No valid skillId");
+		lua_pushnumber(L, LUA_ERROR);
+		return 1;
+	}
+	lua_pop(L, 1);
 	uint32_t cid = popNumber(L);
 
 	ScriptEnviroment* env = getScriptEnv();
 
 	Player* player = env->getPlayerByUID(cid);
 	if(player){
-		player->addSkillAdvance((skills_t)skillid, n, useMultiplier);
+		player->addSkillAdvance(static_cast<skills_t>(static_cast<uint32_t>(skill)), n, useMultiplier);
 		lua_pushnumber(L, LUA_NO_ERROR);
 	}
 	else{

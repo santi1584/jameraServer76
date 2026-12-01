@@ -62,9 +62,11 @@ VALUES (9701, 'Shutdown Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 
 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, health, healthmax, mana, manamax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9510, 'Action Test', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
+       (9512, 'Held Walker', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
        (9511, 'Spell Test', 7600, 1, 1, 1, 8, 4200, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3);
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
-VALUES (9510, 101, 3, 1988, 1, ''), (9510, 102, 101, 2674, 3, 0x0f03);
+VALUES (9510, 101, 3, 1988, 1, ''), (9510, 102, 101, 2674, 3, 0x0f03),
+       (9512, 101, 3, 1988, 1, '');
 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9520, 'Temple Visitor', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
@@ -85,6 +87,10 @@ VALUES (9732, 'Rune Hunter', 7601, 1, 1, 1, 26, 232500, 20, 300, 300, 400, 400, 
 -- Keep one walkable neighbour occupied during the idle reconnect test.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
+-- Ordinary sorcerer for independent skill and magic progression.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, maglevel, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9794, 'Skill Student', 7601, 1, 1, 1, 8, 3, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
 -- Visitor at the shipped druid teacher's spawn.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,

@@ -22,8 +22,9 @@ def test_logout_saves_every_storage_row(connect, server_control, count):
     # The socket may close before the final save commits. Wait for the loaded
     # value to reappear to distinguish a completed save from the seed rows.
     deadline = time.monotonic() + 10
-    while server_control.sql("SELECT value FROM player_storage WHERE player_id=9760 AND `key`=30009") != "-1":
-        assert time.monotonic() < deadline, "logout did not commit the loaded storage"
+    lookup = "SELECT value FROM player_storage WHERE player_id=9760 AND `key`=30009"
+    while (observed := server_control.sql(lookup)) != "-1":
+        assert time.monotonic() < deadline, f"logout stored {observed!r} for key 30009 instead of -1"
         time.sleep(0.1)
     saved = server_control.sql("SELECT `key`, value FROM player_storage WHERE player_id=9760 ORDER BY `key`")
     assert saved.splitlines() == [f"{key}\t{value}" for key, value in rows]
