@@ -113,6 +113,10 @@ bool ScriptEnviroment::saveGameState()
 {
     Database* db = Database::instance();
     DBQuery query;
+    DBTransaction transaction(db);
+    if(!transaction.begin()){
+        return false;
+    }
     
     if(!db->executeQuery("DELETE FROM `global_storage`")){
         return false;
@@ -133,7 +137,7 @@ bool ScriptEnviroment::saveGameState()
         return false;
     }
     
-    return true;
+    return transaction.commit();
 }
 
 bool ScriptEnviroment::loadGameState()

@@ -39,6 +39,9 @@ INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, magle
 VALUES (9730, 'Rune Test', 7601, 1, 1, 2, 20, 7, 30, 200, 400, 0, 0, 0, '', 0, 3),
        (9731, 'Rune Witness', 7601, 1, 1, 0, 1, 0, 30, 200, 400, 0, 0, 0, '', 0, 3);
 
+-- Sentinel keys for atomic global-storage saves, confined to the test database.
+INSERT INTO global_storage (`key`, `value`) VALUES (760051, 19), (760052, -31);
+
 -- A dedicated character with a stack of 37 gold coins in the ammo slot.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
