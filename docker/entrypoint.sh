@@ -9,8 +9,7 @@
 #      The committed config.lua already carries local-dev defaults that
 #      match docker-compose.yml, but compose is the source of truth: change
 #      the credentials or DB address there and this keeps config.lua in sync
-#      without editing the file. (Network egress is also blocked at the
-#      compose level as defence in depth.)
+#      without editing the file.
 #
 # All five OTSERV_SQL_* values come from docker-compose.yml env vars and
 # default to safe values for local dev — never run this image without the

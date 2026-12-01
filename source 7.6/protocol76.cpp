@@ -480,16 +480,27 @@ bool Protocol76::parseFirstPacket(NetworkMessage& msg)
 		return false;
 	}
 	
-	std::string acc_pass;
-	if(!(IOAccount::instance()->getPassword(accnumber, name, acc_pass) && passwordTest(password,acc_pass))){
-		g_bans.addLoginAttempt(getIP(), false);
+	if(name.empty()){
 		getConnection()->closeConnection();
 		return false;
 	}
-	
-	g_bans.addLoginAttempt(getIP(), true);
-	Dispatcher::getDispatcher().addTask(
-		createTask(boost::bind(&Protocol76::login, this, name)));
+	authenticate(accnumber, name, password, [this, accnumber, name](Authentication outcome) {
+		if(outcome == Authentication::Unavailable){
+			disconnectClient(0x14, "Login service is busy. Please try again.");
+			return;
+		}
+		if(outcome != Authentication::Accepted){
+			g_bans.addLoginAttempt(getIP(), false);
+			getConnection()->closeConnection();
+			return;
+		}
+		if(g_game.getGameState() == GAME_STATE_SHUTDOWN || g_bans.isDeleted(accnumber) || g_bans.isIpBanished(getIP())){
+			getConnection()->closeConnection();
+			return;
+		}
+		g_bans.addLoginAttempt(getIP(), true);
+		Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Protocol76::login, this, name)));
+	});
 
 	return true;
 }

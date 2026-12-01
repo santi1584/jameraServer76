@@ -40,7 +40,8 @@ class IOAccount {
     
     Account loadAccount(uint32_t accno);
 	bool saveAccount(Account acc);
-    bool getPassword(uint32_t accno, const std::string& name, std::string& password);
+    bool getPassword(uint32_t accno, const std::string& character, std::string& password, int32_t& scheme);
+	bool replaceLegacyPassword(uint32_t accno, const std::string& previous, const std::string& encoded);
            
 };
 
