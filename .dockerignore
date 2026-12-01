@@ -6,7 +6,8 @@
 .claude
 docs
 AGENTS.md
-tests
+tests/*
+!tests/test-sqlite-cursor.cpp
 **/README.md
 **/*.log
 **/__pycache__
