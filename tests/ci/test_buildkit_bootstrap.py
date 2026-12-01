@@ -41,6 +41,12 @@ class BuildKitBootstrapTest(unittest.TestCase):
         self.assertRegex(image, r"^moby/buildkit@sha256:[0-9a-f]{64}$")
         self.assertEqual(output, "image=" + image)
 
+    def test_final_attempt_can_recover(self):
+        result, calls, output = self.pull(2)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(output.startswith("image=moby/buildkit@sha256:"))
+
     def test_persistent_failure_aborts_bootstrap(self):
         result, calls, output = self.pull(9)
         self.assertNotEqual(result.returncode, 0)
