@@ -161,6 +161,18 @@ def server_control(server):
     return ServerControl(project, compose_file)
 
 
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    control = item.funcargs.get("server_control")
+    if report.when == "call" and report.failed and control:
+        # A later test can recreate this container and erase the original crash.
+        logs = control._compose("logs", "--no-color", "--tail=100", "otserv",
+                                env_overrides=control.baseline, capture=True)
+        report.sections.append(("Game server at failure", logs))
+
+
 @pytest.fixture
 def connect(server):
     """Factory: `connect("Test One")` logs a character in and returns a
