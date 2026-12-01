@@ -30,3 +30,9 @@ def test_capability_advertisement_requires_both_opt_ins(connect, server_control)
         assert replacement.initial_state().capabilities == 1
         replacement.logout()
         replacement.wait_closed(10)
+    with server_control.config({"enableProtocolCapabilities": True, "enableNpcShopWindow": False,
+                                "allowBattleWindowSelfUse": True}):
+        assert login(MARKER) == 2
+    with server_control.config({"enableProtocolCapabilities": True, "enableNpcShopWindow": True,
+                                "allowBattleWindowSelfUse": True}):
+        assert login(MARKER) == 3

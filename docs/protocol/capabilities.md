@@ -20,6 +20,7 @@ After successful game authentication, the version 1 record follows the seven ini
 | Bit | Meaning |
 | --- | --- |
 | 0 | The structured NPC shop window is enabled. Its existing buy, sell and close messages use 0x7A–0x7C. |
+| 1 | Identity-addressed self-use is enabled by `allowBattleWindowSelfUse`. Use the stock battle-window operation with the player’s runtime ID. [Self-use format](self-target.md) |
 
 For a shop-enabled server the record is `e9 01 04 00 01 00 00 00`. A zero mask is a valid response. Ignore unknown set bits and skip an unrecognized record version using the byte length. Negotiate again on reconnect or server switch.
 

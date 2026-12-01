@@ -2171,6 +2171,8 @@ void Protocol76::sendAddCreature(const Creature* creature, bool isLogin)
 
 				if(m_requestedCapabilities && g_config.getBool(ConfigManager::PROTOCOL_CAPABILITIES)){
 					uint32_t features = g_config.getBool(ConfigManager::NPC_SHOP_WINDOW) ? 1u : 0u;
+					if(g_config.getBool(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))
+						features |= 2u;
 					msg->AddByte(0xE9);
 					msg->AddByte(1); // capabilities version
 					msg->AddU16(sizeof(features));
