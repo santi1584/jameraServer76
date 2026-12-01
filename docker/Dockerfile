@@ -95,6 +95,7 @@ RUN c++ -std=c++14 -UNDEBUG -ffunction-sections -fdata-sections -Wl,--gc-section
       /src/jamera/tests/test-lifecycle-log.cpp logger.cpp -lboost_date_time -o /tmp/test-lifecycle-log && /tmp/test-lifecycle-log
 
 # Exercise actual deferred commit rejection before packaging the runtime.
+RUN c++ -std=c++14 -UNDEBUG -I. /src/jamera/tests/test-daily-save-clock.cpp -o /tmp/test-daily-save-clock && /tmp/test-daily-save-clock
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
       -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
 
