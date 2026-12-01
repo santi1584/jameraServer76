@@ -47,8 +47,17 @@ bool ConfigManager::loadFile(const std::string& _filename)
 		return false;
 	}
 
-	const std::string formula = getGlobalString(candidate, "ExpFormulaType", "original");
-	if(formula != "original" && formula != "tibianic" && formula != "mastercores"){
+	lua_getglobal(candidate, "ExpFormulaType");
+	std::string formula = "original";
+	const int formulaType = lua_type(candidate, -1);
+	if(formulaType == LUA_TSTRING){
+		size_t length;
+		const char* value = lua_tolstring(candidate, -1, &length);
+		formula.assign(value, length);
+	}
+	lua_pop(candidate, 1);
+	if((formulaType != LUA_TNIL && formulaType != LUA_TSTRING) ||
+		(formula != "original" && formula != "tibianic" && formula != "mastercores")){
 		std::cerr << "Invalid ExpFormulaType. Choose original, tibianic or mastercores." << std::endl;
 		lua_close(candidate);
 		return false;

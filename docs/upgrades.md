@@ -45,3 +45,4 @@ Add an entry with each subsequent change, including the default for new options,
 path for existing volumes, and any action needed by a stock or web client.
 
 - Set `ExpFormulaType` to `original`, `tibianic` or `mastercores`. An unsupported name now refuses startup or reload. The default and the three existing experience formulas are preserved.
+Invalid startup configurations are refused with exit status one. The Unix home-directory fallback is used only when the relative primary file is absent.

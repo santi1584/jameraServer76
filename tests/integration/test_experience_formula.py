@@ -5,7 +5,7 @@ from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD
 
 
 def test_rejected_formula_reload_preserves_previous_configuration(connect, server_control):
-    with server_control.config({"ExpFormulaType": "original"}):
+    with server_control.config({"ExpFormulaType": "tibianic"}):
         admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
 
         def reload(assignment):
@@ -19,9 +19,10 @@ def test_rejected_formula_reload_preserves_previous_configuration(connect, serve
             return admin.wait_update("text", lambda event: event[1] in replies)[1]
 
         try:
-            assert reload('ExpFormulaType = "origina1"') == "Config reload failed."
+            for value in ('"origina1"', 'false', '{}', '37'):
+                assert reload('ExpFormulaType = ' + value) == "Config reload failed."
             actor = connect("Formula Fixture")
-            assert actor.initial_state().stats.experience == 4200
+            assert actor.initial_state().stats.experience == 238
         finally:
             assert reload('ExpFormulaType = "original"') == "Reloaded config."
 
@@ -38,8 +39,36 @@ def test_supported_level_eight_thresholds(connect, server_control, formula, mini
 def test_invalid_formula_exits_before_loading_player_state(server_control):
     before = server_control.sql("SELECT experience,level FROM players WHERE id=9828")
     try:
-        with pytest.raises(RuntimeError, match="Invalid ExpFormulaType"):
+        with pytest.raises(RuntimeError, match="otserv exited during restart"):
             server_control.restart({"ExpFormulaType": "origina1"})
+        assert "Invalid ExpFormulaType" in server_control.recent_logs()
         assert server_control.sql("SELECT experience,level FROM players WHERE id=9828") == before
     finally:
         server_control.restart()
+
+
+def test_invalid_primary_configuration_takes_precedence_over_home(server_control):
+    # Both files deliberately fail before a database connection. Their separate
+    # diagnostics prove which file the real startup path opened.
+    output = server_control._compose(
+        "exec", "-T", "otserv", "sh", "-ec",
+        """
+        work=$(mktemp -d)
+        cd "$work"
+        mkdir .otserv
+        echo 'ExpFormulaType = "bad-secondary"' > .otserv/selected.lua
+        echo 'this is invalid Lua' > selected.lua
+        env HOME="$work" /app/otserv -r selected.pid -c selected.lua </dev/null 2>&1 && exit 2 || test "$?" -eq 1
+        test -f selected.pid && test ! -s selected.pid
+        echo FALLBACK_CONTROL
+        mv selected.lua rejected.lua
+        env HOME="$work" /app/otserv -r selected.pid -c selected.lua </dev/null 2>&1 && exit 2 || test "$?" -eq 1
+        test -f selected.pid && test ! -s selected.pid
+        """,
+        env_overrides=server_control.baseline, capture=True,
+    )
+    primary, fallback = output.split("FALLBACK_CONTROL")
+    assert "Unable to load selected.lua" in primary
+    assert "Invalid ExpFormulaType" not in primary
+    assert "Invalid ExpFormulaType" in fallback
+    assert "/.otserv/selected.lua" in fallback
