@@ -6,7 +6,26 @@ on:
   pull_request:
 
 jobs:
+  duplicate-push:
+    name: Check for an identical PR suite
+    if: github.event_name == 'push' && github.ref != 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    outputs:
+      found: ${{ steps.coverage.outputs.found }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - id: coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tests/ci/duplicate_push.py >> "$GITHUB_OUTPUT"
+
   lua-tests:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
     name: npcsystem Lua tests
     runs-on: ubuntu-latest
     steps:
@@ -15,8 +34,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y lua5.1
       - name: Run tests
         run: tests/run-lua-tests.sh
+      - name: Verify identical-run selection
+        run: python3 -m unittest discover -s tests/ci
 
   server-build:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
     name: otserv Docker build
     runs-on: ubuntu-latest
     steps:
@@ -41,6 +64,8 @@ jobs:
           retention-days: 1
 
   db-backup:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
     name: database backup and restore
     runs-on: ubuntu-latest
     steps:
@@ -81,6 +106,8 @@ jobs:
         run: tests/run-integration-tests.sh -v
 
   sanitizer:
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true'"
     name: AddressSanitizer and UndefinedBehaviorSanitizer
     runs-on: ubuntu-latest
     timeout-minutes: 60
