@@ -166,7 +166,7 @@ void Game::beginShutdown(bool settleRent)
 	while(!Player::listPlayer.list.empty())
 		Player::listPlayer.list.begin()->second->kickPlayer();
 
-	saveGameState(true, false, false, settleRent);
+	persistGameState(true, false, settleRent);
 	Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Game::shutdown, this)));
 }
 
@@ -177,6 +177,9 @@ void Game::beginShutdown(bool settleRent)
 
 void Game::callSave()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     //broadcast message if set to
     if(g_config.getBool(ConfigManager::SAVE_WARNING)){
         std::stringstream saveBroadcast;
@@ -188,11 +191,14 @@ void Game::callSave()
     //on their own interval (callMapSave) instead of on every simple save.
     bool saveMap = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE) <= 0;
     Scheduler::getScheduler().addEvent(createSchedulerTask(500, 
-        boost::bind(&Game::saveGameState, this, saveMap, true, true, true)));
+        boost::bind(&Game::saveGameState, this, saveMap, true, true)));
 }
 
 void Game::callMapSave()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     uint64_t start = OTSYS_TIME();
     getMap()->saveMap();
     std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
@@ -204,7 +210,21 @@ void Game::callMapSave()
     }
 }
 
-void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bool settleRent)
+void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence)
+{
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
+    persistGameState(saveMap, savePlayers, true);
+    //next save
+    uint32_t saveFrequence =  g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
+    if(countFrequence && saveFrequence > 0){
+        Scheduler::getScheduler().addEvent(createSchedulerTask((saveFrequence * 60000) - 500,
+            boost::bind(&Game::callSave, this)));
+    }
+}
+
+void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
 {    
     //set start time
     uint64_t start = OTSYS_TIME();
@@ -245,12 +265,7 @@ void Game::saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bo
         std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
     }
          
-    //next save
-    uint32_t saveFrequence =  g_config.getNumber(ConfigManager::SIMPLE_SAVE_FREQUENCE);
-    if(countFrequence && saveFrequence > 0){
-        Scheduler::getScheduler().addEvent(createSchedulerTask((saveFrequence * 60000) - 500, 
-            boost::bind(&Game::callSave, this)));
-    }
+
 }
 
 void Game::cleanGameState(uint32_t minutes, bool countFrequence)
@@ -298,6 +313,9 @@ void Game::beforeServerSave(uint32_t minutes)
 
 void Game::serverSaveNow()
 {
+    if(gameState == GAME_STATE_SHUTDOWN)
+        return;
+
     if(g_config.getString(ConfigManager::SERVER_SAVE_MODE) != "shutdown")
     {
         std::cout << "[Server Save] Saving sever..." << std::endl;

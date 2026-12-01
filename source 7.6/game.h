@@ -468,7 +468,7 @@ public:
 	void setGameState(GameState_t newState);	
 	void callSave();
 	void callMapSave();
-	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence, bool settleRent = true);
+	void saveGameState(bool saveMap, bool savePlayers, bool countFrequence);
 	void cleanGameState(uint32_t warnBefore, bool countFrequence);
 	uint32_t cleanMap();
 	void beforeServerSave(uint32_t minutes);
@@ -525,6 +525,7 @@ public:
 	void loadPlayersRecord();
 
 protected:
+	void persistGameState(bool saveMap, bool savePlayers, bool settleRent);
     bool playerSayCommand(Player* player, SpeakClasses type, const std::string& text);
 	bool playerSaySpell(Player* player, SpeakClasses type, const std::string& text);
 	bool playerWhisper(Player* player, const std::string& text);
