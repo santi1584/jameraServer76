@@ -130,28 +130,57 @@ bool DatabaseMySQL::replaceLegacyPassword(uint32_t id, const std::string& previo
 	if(!m_connected)
 		return false;
 
-	// Byte comparison preserves case, trailing spaces, and hash-looking legacy passwords.
-	static const char sql[] = "UPDATE accounts SET password=?,password_scheme=1 "
-		"WHERE id=? AND password_scheme=0 AND BINARY password=BINARY ?";
+	// Only a row-locking account table can serialize a concurrent password
+	// reset with this read and update. Never send the old password to SQL.
+	DBTransaction transaction(this);
+	if(!transaction.begin())
+		return false;
+	DBQuery select;
+	select << "SELECT password,password_scheme FROM accounts WHERE id=" << id << " FOR UPDATE";
+	DBResult* result = storeQuery(select.str());
+	if(!result)
+		return false;
+	unsigned long length = 0;
+	const char* value = result->getDataStream("password", length);
+	bool matches = result->getDataInt("password_scheme") == 0 && value &&
+		previous.size() == length && previous.compare(0, length, value, length) == 0;
+	freeResult(result);
+	if(!matches)
+		return false;
+
+	// The SELECT retains a metadata lock through commit, including this
+	// engine check. Decline conversion on custom non-transactional tables.
+	result = storeQuery("SELECT ENGINE AS engine FROM information_schema.TABLES "
+		"WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='accounts'");
+	if(!result)
+		return false;
+	bool rowLocking = result->getDataString("engine") == "InnoDB";
+	freeResult(result);
+	if(!rowLocking)
+		return false;
+
+	static const char sql[] = "UPDATE accounts SET password=?,password_scheme=1 WHERE id=? AND password_scheme=0";
 	std::unique_ptr<MYSQL_STMT, decltype(&mysql_stmt_close)> statement(mysql_stmt_init(&m_handle), mysql_stmt_close);
 	if(!statement || mysql_stmt_prepare(statement.get(), sql, sizeof(sql) - 1))
 		return false;
 
-	MYSQL_BIND params[3] = {};
-	unsigned long sizes[] = {static_cast<unsigned long>(encoded.size()), static_cast<unsigned long>(previous.size())};
+	MYSQL_BIND params[2] = {};
+	unsigned long size = static_cast<unsigned long>(encoded.size());
 	params[0].buffer_type = MYSQL_TYPE_STRING;
 	params[0].buffer = const_cast<char*>(encoded.data());
-	params[0].buffer_length = sizes[0];
-	params[0].length = &sizes[0];
+	params[0].buffer_length = size;
+	params[0].length = &size;
 	params[1].buffer_type = MYSQL_TYPE_LONG;
 	params[1].buffer = &id;
 	params[1].is_unsigned = true;
-	params[2].buffer_type = MYSQL_TYPE_STRING;
-	params[2].buffer = const_cast<char*>(previous.data());
-	params[2].buffer_length = sizes[1];
-	params[2].length = &sizes[1];
-	return !mysql_stmt_bind_param(statement.get(), params) && !mysql_stmt_execute(statement.get()) &&
-		mysql_stmt_affected_rows(statement.get()) == 1;
+	if(mysql_stmt_bind_param(statement.get(), params) || mysql_stmt_execute(statement.get()) ||
+		mysql_stmt_affected_rows(statement.get()) != 1)
+		return false;
+	if(!transaction.commit()){
+		rollback();
+		return false;
+	}
+	return true;
 }
 
 bool DatabaseMySQL::executeQuery(const std::string &query)

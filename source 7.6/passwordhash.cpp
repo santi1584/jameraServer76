@@ -62,13 +62,15 @@ PasswordHashResult hashPassword(PasswordHashOperation operation, const std::stri
 {
 	if(sodium_init() < 0)
 		return {PasswordHashResult::Failed, {}};
-	const auto ops = crypto_pwhash_OPSLIMIT_INTERACTIVE;
-	const auto memory = crypto_pwhash_MEMLIMIT_INTERACTIVE;
+	const unsigned long long ops = 2;
+	const size_t memory = 64U * 1024 * 1024;
 	if(operation == PasswordHashOperation::Verify){
 		// Scheme 1 stores only this bounded Argon2id profile. Validate it
 		// before allowing a damaged database encoding to select the work cost.
-		static const char prefix[] = "$argon2id$";
-		if(existing.compare(0, sizeof(prefix) - 1, prefix) || existing.find('\0') != std::string::npos ||
+		static const char prefix[] = "$argon2id$v=19$m=65536,t=2,p=1$";
+		const size_t saltEnd = sizeof(prefix) - 1 + 22;
+		if(existing.size() != saltEnd + 1 + 43 || existing[saltEnd] != '$' ||
+			existing.compare(0, sizeof(prefix) - 1, prefix) || existing.find('\0') != std::string::npos ||
 			crypto_pwhash_str_needs_rehash(existing.c_str(), ops, memory) != 0)
 			return {PasswordHashResult::Rejected, {}};
 		bool verified = crypto_pwhash_str_verify(existing.c_str(), password.data(), password.size()) == 0;

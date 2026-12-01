@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from conftest import HOST, PORT
+from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD, HOST, PORT
 from tibia76 import ConnectionClosed, LoginError, fetch_character_list
 
 
@@ -90,16 +90,21 @@ def test_hash_looking_legacy_concurrent_login_and_failed_update(server_control):
 
 
 @pytest.mark.parametrize("legacy", ["md5", "sha1"])
-def test_legacy_digest_accounts_can_upgrade(server_control, legacy):
+def test_legacy_digest_accounts_can_upgrade(connect, server_control, legacy):
     import hashlib
 
     # Readiness uses a different, synthetic account. Convert that one first so
     # readiness works under either legacy policy, then exercise the old digest.
     with server_control.config({"upgradePasswordsToArgon2id": True}):
-        pass
+        fetch_character_list(HOST, PORT, DEV_ACCOUNT, DEV_PASSWORD)
     digest = hashlib.new(legacy, SECRET.encode()).hexdigest().lower()
     server_control.sql(f"UPDATE accounts SET password='{digest}',password_scheme=0 WHERE id=7602")
     with server_control.config({"PasswordType": legacy, "upgradePasswordsToArgon2id": True}):
+        admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
+        admin.say("/reload config")
+        admin.wait_for(lambda frame: frame.contains_string("Reloaded config."), 15)
+        with pytest.raises(LoginError):
+            fetch_character_list(HOST, PORT, 7602, digest)
         with pytest.raises(LoginError):
             fetch_character_list(HOST, PORT, 7602, "wrong-synthetic-password")
         assert "Salt Login" in fetch_character_list(HOST, PORT, 7602, SECRET).names
