@@ -15,8 +15,8 @@ def test_fishing_does_not_change_magic_rate(connect, server_control):
         admin.say("/s SkillProbe")
         admin.wait_update("creature_add", lambda entry: entry[1].name == "Skill Probe", timeout=10)
         admin.say("check progression")
-        admin.wait_update("speech", lambda event: event.name == "Skill Probe" and
-                          event.text == "Training complete.", timeout=10)
+        reply = admin.wait_update("speech", lambda event: event.name == "Skill Probe", timeout=10)
+        assert reply.text == "Training complete. Fractional skill result: -1"
         student.logout()
         student.wait_closed(10)
         assert sql(fishing) == "3"
