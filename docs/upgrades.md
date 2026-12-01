@@ -44,3 +44,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+An unavailable optional SQLite database is refused cleanly. The startup path still requires an existing database file. [#137](https://github.com/santi1584/jameraServer76/issues/137)

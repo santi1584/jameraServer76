@@ -94,6 +94,12 @@ RUN case "$SANITIZE" in \
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
       -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
 
+# Verify failed SQLite opens and ordinary reopen/teardown with the real driver.
+RUN c++ -std=c++14 -UNDEBUG -D__USE_SQLITE__ -I. -I/usr/include/lua5.1 \
+      -ffunction-sections -fdata-sections /src/jamera/tests/test-sqlite-open.cpp databasesqlite.cpp \
+      -Wl,--gc-sections,--wrap=sqlite3_open,--wrap=sqlite3_close -pthread -lsqlite3 -lboost_system \
+      -o /tmp/test-sqlite-open && /tmp/test-sqlite-open
+
 # ============================================================================
 # Stage 2 — runtime
 # ----------------------------------------------------------------------------
