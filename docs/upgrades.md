@@ -7,9 +7,12 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
+| [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
+| [#40, backup publication](https://github.com/santi1584/jameraServer76/pull/40) | New snapshot files are owner-readable only. Distinct successful snapshots from the same second are retained according to BACKUP_KEEP. Existing archives remain restorable. |
 | [#38, startup migrations](https://github.com/santi1584/jameraServer76/pull/38) | Log players out, stop the old game, retain the MariaDB volume and ensure `docker/backups/` is writable by `BACKUP_UID:BACKUP_GID` (default `1000:1000`). On `docker compose up --build`, the migration service takes a restorable dump under `backups/pre-migration/` before creating the version ledger. Existing player data is preserved. See [migration and restore instructions](../docker/README.md). |
 | [#37, integration client](https://github.com/santi1584/jameraServer76/pull/37) | The test client reads the login map, inventory and player stats. No operator action is required. |
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |

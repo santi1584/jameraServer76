@@ -334,6 +334,22 @@ def interaction_updates(frame, known_names):
             yield "speech", Speech(name, kind, position, channel, reader.string())
         elif opcode == 0x83:
             yield "effect", (reader.position(), reader.u8())
+        elif opcode == 0x84:
+            yield "animated_text", (reader.position(), reader.u8(), reader.string())
+        elif opcode == 0x85:
+            yield "distance_effect", (reader.position(), reader.position(), reader.u8())
+        elif opcode == 0x86:
+            yield "creature_square", (reader.u32(), reader.u8())
+        elif opcode == 0x8C:
+            yield "creature_health", (reader.u32(), reader.u8())
+        elif opcode == 0x8F:
+            yield "creature_speed", (reader.u32(), reader.u16())
+        elif opcode == 0x90:
+            yield "creature_skull", (reader.u32(), reader.u8())
+        elif opcode == 0x91:
+            yield "creature_shield", (reader.u32(), reader.u8())
+        elif opcode == 0xA3:
+            yield "target_cleared", None
         elif opcode == 0xA0:
             yield "stats", PlayerStats.read(reader)
         elif opcode == 0xA1:
@@ -712,18 +728,27 @@ class GameConnection:
     def use_item(self, position: Position, sprite_id: int, stack: int = 0, window: int = 0):
         return self.send(b"\x82" + position.pack() + struct.pack("<HBB", sprite_id, stack, window))
 
+    def attack(self, creature_id: int):
+        return self.send(b"\xa1" + struct.pack("<I", creature_id))
+
+    def move_item(self, source: Position, sprite_id: int, stack: int, destination: Position, count=1):
+        return self.send(b"\x78" + source.pack() + struct.pack("<HB", sprite_id, stack)
+                         + destination.pack() + bytes([count]))
+
     def close_container(self, window: int):
         return self.send(bytes((0x87, window)))
 
     def say(self, text: str):
         return self.send(b"\x96\x01" + encode_string(text))
 
-    def wait_update(self, kind, predicate=None, timeout=5.0):
-        """Return the matching update and retain other batched events for later assertions."""
+    def wait_update(self, kind=None, predicate=None, timeout=5.0):
+        """Return a matching update, or the next (kind, event) pair in wire order."""
         deadline = time.monotonic() + timeout
         if self._known_names is None:
             self.initial_state()
         while True:
+            if kind is None and self._pending_updates:
+                return self._pending_updates.pop(0)
             for index, (event_kind, event) in enumerate(self._pending_updates):
                 if event_kind == kind and (predicate is None or predicate(event)):
                     self._pending_updates.pop(index)
