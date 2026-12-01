@@ -720,9 +720,12 @@ class GameConnection:
         opcode = reader.u8()
         if opcode == 0xE9:
             version, length = reader.u8(), reader.u16()
-            if (version, length) != (1, 4):
-                raise ProtocolError(f"unexpected capabilities version {version}, length {length}")
-            capabilities = reader.u32()
+            if version == 1:
+                if length != 4:
+                    raise ProtocolError(f"unexpected version 1 capability length {length}")
+                capabilities = reader.u32()
+            else:
+                reader.skip(length)
             opcode = reader.u8()
         if opcode != 0x82:
             raise ProtocolError(f"expected world light after login skills, got 0x{opcode:02x}")
