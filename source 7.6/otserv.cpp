@@ -547,7 +547,13 @@ void mainLoader(const CommandLineOptions& command_opts)
 
 	if(!g_game.loadMap(g_config.getString(ConfigManager::MAP_FILE),
 		g_config.getString(ConfigManager::MAP_KIND))){
-		exit(-1);
+		// Startup runs on the dispatcher. Its partial world must never enter
+		// the ordinary shutdown save or run static game teardown on this thread.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
 	}
 
 	g_game.setGameState(GAME_STATE_INIT);
