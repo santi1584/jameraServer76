@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
