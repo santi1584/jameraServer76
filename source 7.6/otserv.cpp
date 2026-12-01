@@ -42,6 +42,7 @@
 #include "server.h"
 
 #include "game.h"
+#include "dailysave.h"
 #include "status.h"
 #include "monsters.h"
 #include "ioplayer.h"
@@ -529,14 +530,10 @@ void mainLoader(const CommandLineOptions& command_opts)
         }
         
         uint32_t warnBefore = g_config.getNumber(ConfigManager::SAVE_WARN_BEFORE);
-        uint32_t msToSave;
-        uint32_t time = ((minutes * 60000) + ((hours * 60000) * 60)) - (timeValues->tm_sec * 1000);
-        if(time < (warnBefore * 60000)){
-            warnBefore = 60 - (timeValues->tm_min + 1);
-            msToSave = 60000 - (timeValues->tm_sec * 1000);}
-        else
-            msToSave = (((minutes * 60000) + ((hours * 60000) * 60)) - (warnBefore * 60000)) - (timeValues->tm_sec * 1000);
-        
+        const uint32_t remainingMs = (hours * 60 + minutes) * 60000 - timeValues->tm_sec * 1000;
+        const uint32_t msToSave = firstSaveWarningDelay(remainingMs, timeValues->tm_min,
+            timeValues->tm_sec, warnBefore);
+
         Scheduler::getScheduler().addEvent(createSchedulerTask(msToSave, 
             boost::bind(&Game::beforeServerSave, &g_game, warnBefore)));
             
