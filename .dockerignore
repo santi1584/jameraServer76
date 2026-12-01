@@ -6,7 +6,8 @@
 .claude
 docs
 AGENTS.md
-tests
+tests/*
+!tests/test-db-transaction.cpp
 **/README.md
 **/*.log
 **/__pycache__
