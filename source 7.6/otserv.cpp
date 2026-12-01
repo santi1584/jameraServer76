@@ -383,7 +383,7 @@ void mainLoader(const CommandLineOptions& command_opts)
 #if !defined(WIN32) && !defined(__NO_HOMEDIR_CONF__)
 	struct stat primary;
 	const char* home = getenv("HOME");
-	if(home && configname[0] != '/' && stat(configname, &primary) == -1 && errno == ENOENT)
+	if(home && *home && configname[0] != '/' && lstat(configname, &primary) == -1 && errno == ENOENT)
 		configpath = std::string(home) + "/.otserv/" + configname;
 #endif
 	if (!g_config.loadFile(configpath))

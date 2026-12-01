@@ -6,6 +6,7 @@ from conftest import DEV_ACCOUNT, DEV_CHARACTER, DEV_PASSWORD
 
 def test_rejected_formula_reload_preserves_previous_configuration(connect, server_control):
     with server_control.config({"ExpFormulaType": "tibianic"}):
+        server_control.sql("UPDATE players SET experience=0 WHERE id=9828 AND account_id=7600")
         admin = connect(DEV_CHARACTER, account=DEV_ACCOUNT, password=DEV_PASSWORD)
 
         def reload(assignment):
@@ -60,15 +61,21 @@ def test_invalid_primary_configuration_takes_precedence_over_home(server_control
         echo 'this is invalid Lua' > selected.lua
         env HOME="$work" /app/otserv -r selected.pid -c selected.lua </dev/null 2>&1 && exit 2 || test "$?" -eq 1
         test -f selected.pid && test ! -s selected.pid
-        echo FALLBACK_CONTROL
+        echo SYMLINK_CONTROL
         mv selected.lua rejected.lua
+        ln -s missing-target selected.lua
+        env HOME="$work" /app/otserv -r selected.pid -c selected.lua </dev/null 2>&1 && exit 2 || test "$?" -eq 1
+        test -f selected.pid && test ! -s selected.pid
+        echo FALLBACK_CONTROL
+        mv selected.lua dangling-link
         env HOME="$work" /app/otserv -r selected.pid -c selected.lua </dev/null 2>&1 && exit 2 || test "$?" -eq 1
         test -f selected.pid && test ! -s selected.pid
         """,
         env_overrides=server_control.baseline, capture=True,
     )
-    primary, fallback = output.split("FALLBACK_CONTROL")
-    assert "Unable to load selected.lua" in primary
-    assert "Invalid ExpFormulaType" not in primary
+    primary_cases, fallback = output.split("FALLBACK_CONTROL")
+    for primary in primary_cases.split("SYMLINK_CONTROL"):
+        assert "Unable to load selected.lua" in primary
+        assert "Invalid ExpFormulaType" not in primary
     assert "Invalid ExpFormulaType" in fallback
     assert "/.otserv/selected.lua" in fallback
