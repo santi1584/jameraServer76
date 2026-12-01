@@ -579,12 +579,18 @@ bool Action::executeUse(Player* player, Item* item, const PositionEx& fromPos,
 		lua_pushnumber(L, cid);
 		LuaScriptInterface::pushThing(L, item, itemid1);
 		LuaScriptInterface::pushPosition(L, fromPos, fromPos.stackpos);
-		//std::cout << "posTo" <<  (Position)posTo << " stack" << (int)posTo.stackpos <<std::endl;
-		Thing* thing = g_game.internalGetThing(player, toPos, toPos.stackpos);
+		Thing* thing;
+		PositionEx targetPos = toPos;
+		if(creatureId == player->getID()){
+			thing = player;
+			targetPos = PositionEx(player->getPosition(), player->getParent()->__getIndexOfThing(player));
+		}else{
+			thing = g_game.internalGetThing(player, toPos, toPos.stackpos);
+		}
 		if(thing && (!extendedUse || thing != item)){
 			uint32_t thingId2 = env->addThing(thing);
 			LuaScriptInterface::pushThing(L, thing, thingId2);
-			LuaScriptInterface::pushPosition(L, toPos, toPos.stackpos);
+			LuaScriptInterface::pushPosition(L, targetPos, targetPos.stackpos);
 		}
 		else{
 			LuaScriptInterface::pushThing(L, NULL, 0);
