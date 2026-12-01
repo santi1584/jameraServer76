@@ -64,6 +64,14 @@ VALUES (9530, 'Rat Hunter', 7600, 1, 1, 1, 26, 232500, 300, 300, 400, 400, 800, 
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
 VALUES (9530, 101, 5, 2189, 1, '');
 
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, maglevel, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9730, 'Rune Test', 7601, 1, 1, 2, 20, 7, 30, 200, 400, 0, 0, 0, '', 0, 3),
+       (9731, 'Rune Witness', 7601, 1, 1, 0, 1, 0, 30, 200, 400, 0, 0, 0, '', 0, 3);
+
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, maglevel,
+                     health, healthmax, mana, manamax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9732, 'Rune Hunter', 7601, 1, 1, 1, 26, 232500, 20, 300, 300, 400, 400, 800, 0, 0, 0, '', 0, 3);
+
 -- Keep one walkable neighbour occupied during the idle reconnect test.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);

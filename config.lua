@@ -85,6 +85,9 @@
     -- allow clones (multiple logins of the same char)
     AllowClones = false
 
+    -- Allow an item use addressed to the sender's own battle-window creature ID.
+    allowBattleWindowSelfUse = false
+
     -- only one player online per account
     CheckAccounts = false
 
