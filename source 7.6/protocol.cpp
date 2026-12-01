@@ -30,10 +30,12 @@
 #include "connection.h"
 #include "outputmessage.h"
 
+#include "game.h"
 #include "ioaccount.h"
 #include "configmanager.h"
 #include "tools.h"
 extern ConfigManager g_config;
+extern Game g_game;
 
 std::atomic<unsigned> Protocol::liveCount(0);
 
@@ -81,6 +83,12 @@ void Protocol::authenticate(uint32_t account, const std::string& character, cons
 		int32_t currentScheme;
 		if(!accounts->getPassword(account, character, current, currentScheme)){
 			finish(Authentication::Rejected);
+			return;
+		}
+		// The dispatcher may start its final save while the worker is hashing
+		// or while the current credential is being read.
+		if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
+			finish(Authentication::Unavailable);
 			return;
 		}
 		if(current == stored && currentScheme == scheme){
