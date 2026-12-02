@@ -19,6 +19,8 @@
 //////////////////////////////////////////////////////////////////////
 #include "otpch.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <iostream>
 #include <sstream>
@@ -115,6 +117,14 @@ void ScriptEnviroment::resetEnv()
 
 bool ScriptEnviroment::saveGameState()
 {
+    const char* profile = std::getenv("JAMERA_PROFILE_SCRIPT_UIDS");
+    if(profile && std::string(profile) == "1"){
+        const auto empty = std::count_if(m_globalMap.begin(), m_globalMap.end(),
+            [](const ThingMap::value_type& entry){ return entry.second == NULL; });
+        std::cout << "[Script UID profile] entries=" << m_globalMap.size()
+                  << " empty=" << empty << std::endl;
+    }
+
     Database* db = Database::instance();
     DBQuery query;
     DBTransaction transaction(db);

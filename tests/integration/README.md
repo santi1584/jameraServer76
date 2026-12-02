@@ -120,3 +120,5 @@ time, time to login, container memory, process RSS and the process high-water
 mark. Later starts can use the runner's filesystem cache.
 
 The disposable server schedules daily maintenance roughly twelve hours after each start. A test can set `serverSaveHour` explicitly. The deployed world keeps its configured maintenance hour.
+
+For Lua registry profiling, set `JAMERA_PROFILE_SCRIPT_UIDS=1` in the game process environment. Each save logs the number of global item entries and the number with an empty pointer. The integration suite enables it on a disposable server for six ordinary player logins and delayed callbacks.
