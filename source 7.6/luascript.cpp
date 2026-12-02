@@ -222,7 +222,7 @@ void ScriptEnviroment::removeUniqueThing(Thing* thing)
 	if(item && item->getUniqueId() != 0 ){
 		int32_t uid = item->getUniqueId();
 		ThingMap::iterator it = m_globalMap.find(uid);
-		if(it != m_globalMap.end()){
+		if(it != m_globalMap.end() && it->second == thing){
 			m_globalMap.erase(it);
 		}
 	}
@@ -340,18 +340,13 @@ Player* ScriptEnviroment::getPlayerByUID(uint32_t uid)
 	return NULL;
 }
 
-void ScriptEnviroment::removeItemByUID(uint32_t uid)
+void ScriptEnviroment::removeItemByUID(uint32_t uid, Item* item)
 {
-	ThingMap::iterator it;	
-	it = m_localMap.find(uid);
-	if(it != m_localMap.end()){
+	ThingMap::iterator it = m_localMap.find(uid);
+	if(it != m_localMap.end() && it->second == item){
 		m_localMap.erase(it);
 	}
-
-	it = m_globalMap.find(uid);
-	if(it != m_globalMap.end()){
-		m_globalMap.erase(it);
-	}
+	removeUniqueThing(item);
 }
 
 uint32_t ScriptEnviroment::addCombatArea(AreaCombat* area)
@@ -2242,7 +2237,9 @@ int LuaScriptInterface::luaDoRemoveItem(lua_State *L)
         return 1;
     }
     
-    env->removeItemByUID(uid);
+	if(item->isRemoved()){
+		env->removeItemByUID(uid, item);
+	}
 	lua_pushnumber(L, LUA_NO_ERROR);
 	return 1;
 }
@@ -2397,7 +2394,7 @@ int LuaScriptInterface::luaDoTransformItem(lua_State *L)
     Item* newItem = g_game.transformItem(item, toId, count);
     
     if(item->isRemoved()){
-        env->removeItemByUID(uid);
+        env->removeItemByUID(uid, item);
     }
     
     if(newItem && newItem != item){
@@ -2482,7 +2479,7 @@ int LuaScriptInterface::luaDoChangeTypeItem(lua_State *L)
 	Item* newItem = g_game.transformItem(item, item->getID(), subtype);
 
 	if(item->isRemoved()){
-		env->removeItemByUID(uid);
+		env->removeItemByUID(uid, item);
 	}
 
 	if(newItem && newItem != item){

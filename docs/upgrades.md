@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [#88, Lua item lookup](https://github.com/santi1584/jameraServer76/issues/88) | Removing a duplicate unique-ID item keeps the original available to scripts. Taking part of a stack keeps its handle valid. Rebuild normally with the existing map and saved items. |
 | [Town area export](protocol/town-areas.md) | Generate the web client's music zones offline with `python3 tools/export-town-areas.py --client-zones`. No rebuild is required. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
