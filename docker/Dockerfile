@@ -91,6 +91,10 @@ RUN case "$SANITIZE" in \
   && make -j"$(nproc)" CXXFLAGS="$cxxflags $instrumentation $compile_extra" LDFLAGS="-pthread $instrumentation $link_extra" \
   && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
+# Preserve operator-selected output streams for all lifecycle records.
+RUN c++ -std=c++14 -UNDEBUG -ffunction-sections -fdata-sections -Wl,--gc-sections -pthread -I. $(pkg-config --cflags libxml-2.0) \
+      /src/jamera/tests/test-lifecycle-log.cpp logger.cpp -lboost_date_time -o /tmp/test-lifecycle-log && /tmp/test-lifecycle-log
+
 # Exercise actual deferred commit rejection before packaging the runtime.
 RUN c++ -std=c++14 -UNDEBUG -I. /src/jamera/tests/test-daily-save-clock.cpp -o /tmp/test-daily-save-clock && /tmp/test-daily-save-clock
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \

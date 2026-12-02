@@ -21,6 +21,8 @@
 #include "otpch.h"
 
 #include "logger.h"
+#include <boost/date_time/posix_time/posix_time.hpp>
+#include <mutex>
 #include <iostream>
 #include "tools.h"
 /*
@@ -48,6 +50,23 @@ void Logger::logMessage(std::string channel, eLogType type, int level,
 	std::cout << "File: " << file << std::endl; 
 }
 */
+
+void Logger::writeConsole(eLogType type, const std::string& message)
+{
+    const char* level = "INFO";
+    if(type == LOGTYPE_WARNING)
+        level = "WARN";
+    else if(type == LOGTYPE_ERROR)
+        level = "ERROR";
+    const std::string stamp = boost::posix_time::to_iso_extended_string(
+        boost::posix_time::second_clock::universal_time());
+    const std::string line = stamp + "Z [" + level + "] " + message + "\n";
+    std::ostream& stream = type == LOGTYPE_EVENT ? std::cout : std::cerr;
+    static std::mutex consoleMutex;
+    std::lock_guard<std::mutex> guard(consoleMutex);
+    stream.write(line.data(), line.size());
+    stream.flush();
+}
 
 Logger::Logger()
 {

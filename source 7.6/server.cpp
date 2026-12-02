@@ -24,6 +24,7 @@
 #endif
 
 #include "server.h"
+#include "logger.h"
 #include "connection.h"
 #include "outputmessage.h"
 #include "protocol.h"
@@ -145,6 +146,7 @@ void Server::onStopServer()
 void Server::waitForConnections()
 {
 	if(ConnectionManager::getInstance()->empty() && !Protocol::hasLiveProtocols()){
+		Logger::writeConsole(LOGTYPE_EVENT, "[Shutdown] Network stopped [done]");
 		m_io_service.stop();
 		return;
 	}

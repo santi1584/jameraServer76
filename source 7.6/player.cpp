@@ -29,6 +29,7 @@
 #include <stdlib.h>
 
 #include "player.h"
+#include "logger.h"
 #include "ioplayer.h"
 #include "ioaccount.h"
 #include "game.h"
@@ -1500,7 +1501,7 @@ void Player::onCreatureDisappear(const Creature* creature, uint32_t stackpos, bo
 		}
 		if(!saved){
 			g_game.reportSaveFailure();
-			std::cout << "Error while saving player: " << getName() << std::endl;
+			Logger::writeConsole(LOGTYPE_ERROR, "Error while saving player: " + getName());
 		}
 
 #ifdef __DEBUG_PLAYERS__
