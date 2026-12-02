@@ -27,6 +27,7 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     pkg-config \
     libboost-all-dev \
     libgmp-dev \
+    libsodium-dev \
     liblua5.1-0-dev \
     libxml2-dev \
     libmysqlclient-dev \
@@ -91,6 +92,7 @@ RUN case "$SANITIZE" in \
   && if [ "$SANITIZE" = 1 ]; then readelf -h otserv | grep -Eq 'Type:[[:space:]]+EXEC'; fi
 
 # Exercise actual deferred commit rejection before packaging the runtime.
+RUN c++ -std=c++14 -UNDEBUG -I. /src/jamera/tests/test-daily-save-clock.cpp -o /tmp/test-daily-save-clock && /tmp/test-daily-save-clock
 RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-transaction.cpp \
       -lsqlite3 -lboost_system -o /tmp/test-db-transaction && /tmp/test-db-transaction
 
@@ -100,8 +102,7 @@ RUN c++ -std=c++14 -UNDEBUG -DMULTI_SQL_DRIVERS -I. /src/jamera/tests/test-db-tr
 # Tiny image with only the shared libraries the binary actually needs to load
 # at startup. No compilers, no headers, no source. Runs as a non-root user
 # with a read-only root filesystem and all Linux capabilities dropped (see
-# docker-compose.yml). Network egress is also blocked at the compose level so
-# even if a Lua script tried to phone home, the syscall just fails.
+# docker-compose.yml).
 # ============================================================================
 FROM ${UBUNTU_IMAGE} AS runtime
 
@@ -116,6 +117,7 @@ RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan4 libubsan0; fi \
     libboost-date-time1.65.1 \
     libboost-filesystem1.65.1 \
     libgmp10 \
+    libsodium23 \
     liblua5.1-0 \
     libxml2 \
     libmysqlclient20 \

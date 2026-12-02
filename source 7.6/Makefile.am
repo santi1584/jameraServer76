@@ -28,7 +28,7 @@ otserv_SOURCES = account.cpp actions.cpp allocator.cpp ban.cpp baseevents.cpp be
 	chat.cpp combat.cpp commands.cpp condition.cpp configmanager.cpp connection.cpp \
 	container.cpp creature.cpp creatureevent.cpp cylinder.cpp database.cpp \
 	databasemysql.cpp databasesqlite.cpp depot.cpp exception.cpp fileloader.cpp \
-	game.cpp house.cpp housetile.cpp ioaccount.cpp iomapotbm.cpp iomapserialize.cpp \
+	game.cpp house.cpp housetile.cpp ioaccount.cpp passwordhash.cpp passwordhash.h iomapotbm.cpp iomapserialize.cpp \
         iomapxml.cpp ioplayer.cpp item.cpp items.cpp logger.cpp luascript.cpp mailbox.cpp \
 	map.cpp md5.cpp monster.cpp monsters.cpp movement.cpp networkmessage.cpp npc.cpp \
 	otpch.cpp otserv.cpp outfit.cpp outputmessage.cpp party.cpp player.cpp position.cpp \
@@ -37,7 +37,7 @@ otserv_SOURCES = account.cpp actions.cpp allocator.cpp ban.cpp baseevents.cpp be
 	teleport.cpp thing.cpp tile.cpp tools.cpp trashholder.cpp vocation.cpp waitlist.cpp weapons.cpp \
 	account.h actions.h allocator.h ban.h baseevents.h beds.h chat.h combat.h commands.h condition.h \
 	config.h config.h.in config.h.in~ configmanager.h connection.h const76.h container.h creatureevent.h \
-	creature.h cylinder.h database.h databasemysql.h databasesqlite.h definitions.h depot.h enums.h \
+	creature.h cylinder.h dailysave.h database.h databasemysql.h databasesqlite.h definitions.h depot.h enums.h \
 	exception.h fileloader.h game.h house.h housetile.h ioaccount.h iomap.h iomapotbm.h iomapserialize.h \
 	iomapxml.h ioplayer.h item.h itemloader.h items.h logger.h luascript.h mailbox.h map.h md5.h \
 	monster.h monsters.h movement.h networkmessage.h npc.h otpch.h otsystem.h outfit.h outputmessage.h \

@@ -19,6 +19,13 @@ INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`
 (9201, 'Walk Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
 (9202, 'Walk Test 2', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
 
+-- Ordinary characters on logout-eligible tiles for the reconnect controls.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9601, 'Takeover Test',  7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9602, 'Reconnect Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9603, 'Abandon Test',   7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9604, 'Silent Test',    7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+
 -- Output latency tests (test_output_latency.py), one character per test.
 INSERT INTO `players` (`id`, `name`, `account_id`, `group_id`, `sex`, `vocation`, `level`, `health`, `healthmax`, `cap`, `posx`, `posy`, `posz`, `conditions`, `rank_id`, `town_id`) VALUES
 (9301, 'Latency Test 1', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
@@ -48,6 +55,13 @@ VALUES (9799, 'House Viewer', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3
 -- Sentinel keys for atomic global-storage saves, confined to the test database.
 INSERT INTO global_storage (`key`, `value`) VALUES (760051, 19), (760052, -31);
 
+-- Local-only authentication fixtures, deliberately sharing the same input.
+INSERT INTO accounts (id,password,email,premend,blocked,deleted,warned,warnings)
+VALUES (7602,'synthetic-argon2-test','',0,0,0,0,0),(7603,'synthetic-argon2-test','',0,0,0,0,0);
+INSERT INTO players (id,name,account_id,group_id,sex,vocation,level,health,healthmax,cap,posx,posy,posz,conditions,rank_id,town_id)
+VALUES (9781,'Salt Login',7602,1,1,0,1,150,150,400,0,0,0,'',0,3),
+       (9782,'Salt Game',7603,1,1,0,1,150,150,400,0,0,0,'',0,3);
+
 -- A dedicated character with a stack of 37 gold coins in the ammo slot.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
@@ -59,9 +73,11 @@ VALUES (9701, 'Shutdown Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 
 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, experience, health, healthmax, mana, manamax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9510, 'Action Test', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
+       (9512, 'Held Walker', 7600, 1, 1, 0, 1, 0, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3),
        (9511, 'Spell Test', 7600, 1, 1, 1, 8, 4200, 150, 150, 100, 100, 400, 0, 0, 0, '', 0, 3);
 INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
-VALUES (9510, 101, 3, 1988, 1, ''), (9510, 102, 101, 2674, 3, 0x0f03);
+VALUES (9510, 101, 3, 1988, 1, ''), (9510, 102, 101, 2674, 3, 0x0f03),
+       (9512, 101, 3, 1988, 1, '');
 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9520, 'Temple Visitor', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);

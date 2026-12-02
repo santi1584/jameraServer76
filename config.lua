@@ -207,6 +207,7 @@
     -- accounts password type
     -- options: plain, md5, sha1
     PasswordType = "plain"
+    upgradePasswordsToArgon2id = false
 
     -- max number of messages a player can say before getting muted (default 4), set to 0 to disable muting
     MaxMessageBuffer = 0
