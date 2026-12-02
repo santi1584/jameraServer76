@@ -348,15 +348,16 @@ std::string urlEncode(const char* str)
 
 bool passwordTest(const std::string &plain, std::string &hash)
 {
-	switch(g_config.getNumber(ConfigManager::PASSWORD_TYPE)){
-	case PASSWORD_TYPE_PLAIN:
+	// PasswordType is loaded once. The historical integer slot also serves
+	// a bed setting and is overwritten on a live config reload (issue #83).
+	const std::string mode = asLowerCaseString(g_config.getString(ConfigManager::PASSWORD_TYPE_STR));
+	if(mode.empty() || mode == "plain")
 	{
 		if(plain == hash){
 			return true;
 		}
-		break;
 	}
-	case PASSWORD_TYPE_MD5:
+	else if(mode == "md5")
 	{
 		MD5_CTX m_md5;
 		std::stringstream hexStream;
@@ -374,9 +375,8 @@ bool passwordTest(const std::string &plain, std::string &hash)
 		if(hexStream.str() == hash){
 			return true;
 		}
-		break;
 	}
-	case PASSWORD_TYPE_SHA1:
+	else if(mode == "sha1")
 	{
 		SHA1 sha1;
 		unsigned sha1Hash[5];
@@ -395,8 +395,6 @@ bool passwordTest(const std::string &plain, std::string &hash)
 			return true;
 		}
 
-		break;
-	}
 	}
 	return false;
 }

@@ -51,6 +51,13 @@ VALUES (9799, 'House Viewer', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3
 -- Sentinel keys for atomic global-storage saves, confined to the test database.
 INSERT INTO global_storage (`key`, `value`) VALUES (760051, 19), (760052, -31);
 
+-- Local-only authentication fixtures, deliberately sharing the same input.
+INSERT INTO accounts (id,password,email,premend,blocked,deleted,warned,warnings)
+VALUES (7602,'synthetic-argon2-test','',0,0,0,0,0),(7603,'synthetic-argon2-test','',0,0,0,0,0);
+INSERT INTO players (id,name,account_id,group_id,sex,vocation,level,health,healthmax,cap,posx,posy,posz,conditions,rank_id,town_id)
+VALUES (9781,'Salt Login',7602,1,1,0,1,150,150,400,0,0,0,'',0,3),
+       (9782,'Salt Game',7603,1,1,0,1,150,150,400,0,0,0,'',0,3);
+
 -- A dedicated character with a stack of 37 gold coins in the ammo slot.
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9501, 'Wire Test', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);

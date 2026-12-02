@@ -163,6 +163,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confInteger[PUSH_INTERVAL] = getGlobalNumber(L, "PushDelayInterval", 1000);
 	m_confBool[SPELLS_ORANGE] = getGlobalBoolean(L, "spellTalkInOrange", false);
 	m_confString[SERVER_PRIORITY] = getGlobalString(L, "serverPriority", "aboveNormal");
+	m_confBool[UPGRADE_PASSWORDS_TO_ARGON2ID] = getGlobalBoolean(L, "upgradePasswordsToArgon2id", false);
 	m_confBool[FREE_PREMIUM] = getGlobalBoolean(L, "freePremium", false);
     m_confString[TYPE_FORMULA] = getGlobalString(L, "ExpFormulaType", "original");
 	
