@@ -118,7 +118,7 @@ BedItem* BedItem::getNextBedItem()
 
 bool BedItem::canUse(Player* player)
 {
-	if(house == NULL || (g_config.getNumber(ConfigManager::PREMIUM_ONLY_BEDS) &&
+	if(house == NULL || (g_config.getBool(ConfigManager::PREMIUM_ONLY_BEDS) &&
 		!player->isPremium())){
 		return false;
 	}

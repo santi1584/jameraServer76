@@ -1,4 +1,5 @@
 <?xml version="1.0"?>
 <houses>
   <house name="Test Rental" houseid="70420" entryx="113" entryy="144" entryz="7" rent="20" townid="3" size="1"/>
+  <house name="Bed Test" houseid="70421" entryx="114" entryy="142" entryz="7" rent="0" townid="3" size="2"/>
 </houses>

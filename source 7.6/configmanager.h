@@ -62,8 +62,8 @@ public:
 		SQL_DB,
 		SQL_TYPE,
 		MAP_STORAGE_TYPE,
-		PREMIUM_ONLY_BEDS,
-		SERVER_SAVE_MODE,
+		// Slot 25 was the legacy bed flag. Preserve the remaining string IDs.
+		SERVER_SAVE_MODE = MAP_STORAGE_TYPE + 2,
 		SERVER_PRIORITY,
 		TYPE_FORMULA,
 		LAST_STRING_CONFIG/* this must be the last one */
@@ -145,6 +145,7 @@ public:
 		FREE_PREMIUM,
 		ALLOW_BATTLE_WINDOW_SELF_USE,
 		UPGRADE_PASSWORDS_TO_ARGON2ID,
+		PREMIUM_ONLY_BEDS,
 		LAST_BOOL_CONFIG /* this must be the last one */
 };
 
@@ -152,11 +153,11 @@ public:
 	bool reload();
 
 	void getConfigValue(const std::string& key, lua_State* _L);
-	const std::string& getString(uint32_t _what) const;
-	int getNumber(uint32_t _what) const;
-	bool setNumber(uint32_t _what, int _value);
-	bool setString(uint32_t _what, const std::string& _value);
-	bool getBool(uint32_t _what) const;
+	const std::string& getString(string_config_t _what) const;
+	int getNumber(integer_config_t _what) const;
+	bool setNumber(integer_config_t _what, int _value);
+	bool setString(string_config_t _what, const std::string& _value);
+	bool getBool(bool_config_t _what) const;
 
 private:
 	static void moveValue(lua_State* fromL, lua_State* toL);

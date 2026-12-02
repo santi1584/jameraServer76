@@ -26,6 +26,9 @@ def world():
         for x in range(112, 145):
             if (x, y) == (112, 144):
                 tiles.append(node(14, struct.pack("<BBIBH", x, y, 70420, 9, 406)))
+            elif x == 115 and y in (142, 143):
+                bed = node(6, struct.pack("<H", 1754 if y == 142 else 1755))
+                tiles.append(node(14, struct.pack("<BBIBH", x, y, 70421, 9, 406), [bed]))
             else:
                 tiles.append(node(5, struct.pack("<BBBH", x, y, 9, 406)))
     area = node(4, struct.pack("<HHB", 0, 0, 7), tiles)
