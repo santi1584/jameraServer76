@@ -158,6 +158,12 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confInteger[STATUSQUERY_TIMEOUT] = getGlobalNumber(L, "StatusTimeout", 30 * 1000);
 	
 	m_confInteger[CHANGESEX_PRICE] = getGlobalNumber(L, "changeSexPrice", 1);
+	m_confBool[PROTOCOL_CAPABILITIES] = getGlobalBoolean(L, "enableProtocolCapabilities", false);
+	// The NPC module enables its window for every value except Lua false.
+	lua_getglobal(L, "enableNpcShopWindow");
+	m_confBool[NPC_SHOP_WINDOW] = !lua_isboolean(L, -1) || lua_toboolean(L, -1);
+	lua_pop(L, 1);
+
 	m_confBool[CHANGESEX_ONLY_PREMIUM] = getGlobalBoolean(L, "changeSexOnlyPremium", true);
 	m_confInteger[SERVER_SAVE] = getGlobalNumber(L, "ServerSave", 2000 /*Padrão: A cada 2000 minutos */);
 	m_confInteger[PUSH_INTERVAL] = getGlobalNumber(L, "PushDelayInterval", 1000);
