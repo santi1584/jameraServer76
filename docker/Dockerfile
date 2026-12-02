@@ -101,6 +101,11 @@ RUN c++ -std=c++14 -UNDEBUG -D__USE_SQLITE__ -I. -I/usr/include/lua5.1 \
       -ffunction-sections -fdata-sections /src/jamera/tests/test-sqlite-cursor.cpp databasesqlite.cpp \
       -Wl,--gc-sections -pthread -lsqlite3 -lboost_system -o /tmp/test-sqlite-cursor && /tmp/test-sqlite-cursor
 
+# Verify that SQLite identifier quoting preserves punctuation inside text literals.
+RUN c++ -std=c++14 -UNDEBUG -D__USE_SQLITE__ -I. -I/usr/include/lua5.1 \
+      -ffunction-sections -fdata-sections /src/jamera/tests/test-sqlite-text.cpp databasesqlite.cpp \
+      -Wl,--gc-sections -pthread -lsqlite3 -lboost_system -o /tmp/test-sqlite-text && /tmp/test-sqlite-text
+
 # ============================================================================
 # Stage 2 — runtime
 # ----------------------------------------------------------------------------
