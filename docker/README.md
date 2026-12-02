@@ -226,3 +226,18 @@ mapping in `docker-compose.yml` (the `ports:` line; container side stays
 
 **Build fails during compile.** Run `./build.sh` to capture the compiler
 command and first error in `build.log`.
+
+### Optional password conversion
+
+After migration 0002, the game can convert a verified plain, MD5 or SHA1
+credential to Argon2id when `upgradePasswordsToArgon2id = true`. The shipped
+default is false. Converted accounts continue to authenticate with the
+option off. Keep the migration backup and use a build with scheme-1 support
+when restoring a database that contains converted accounts.
+
+Conversion uses an InnoDB row lock on the account. A simultaneous password
+reset can make the game ask the client to retry. Reset tools must update both
+the password and its format marker in one database statement. A new credential
+in the configured legacy format uses `password_scheme=0`. Keep access to
+backups and database query logs restricted because they can contain stored
+password verifiers.
