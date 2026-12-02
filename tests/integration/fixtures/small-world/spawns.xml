@@ -9,4 +9,7 @@
   <spawn centerx="140" centery="115" centerz="7" radius="1">
     <npc name="Marvik" x="0" y="0" z="7" spawntime="60"/>
   </spawn>
+  <spawn centerx="115" centery="141" centerz="7" radius="1">
+    <npc name="Seymour" x="0" y="0" z="7" spawntime="60"/>
+  </spawn>
 </spawns>

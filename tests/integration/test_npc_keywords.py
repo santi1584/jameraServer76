@@ -61,3 +61,37 @@ def test_quentin_hints_follow_public_replies_and_focus(connect, server_control):
         legacy.say("hi")
         legacy.wait_update("speech", lambda event: event.name == "Quentin", timeout=10)
         no_hints_before_own_speech(legacy, "older negotiated client")
+
+
+def test_seymour_scripted_reply_replaces_xml_topics(connect, server_control):
+    with server_control.config({"enableProtocolCapabilities": True, "enableNpcKeywordHints": True}):
+        for trailer in (b"", MARKER):
+            player = connect("School Visitor", account=7601, login_trailer=trailer)
+            npc = next(cid for cid, creature in player.initial_state().creatures.items()
+                       if creature.name == "Seymour")
+            if trailer:
+                player.send(b"\xea\x01")
+
+            def exchange(words, reply):
+                player.say(words)
+                speech = player.wait_update("speech", lambda event: event.name == "Seymour", timeout=10)
+                assert speech.text == reply
+
+            exchange("hi", "Hello, School Visitor. What do you need?")
+            exchange("job", "I am the master of this fine academy.")
+            if trailer:
+                hints(player, npc, ["academy"])
+            exchange("key", "Do you want to buy the Key to Adventure for 5 gold coins?")
+            if trailer:
+                hints(player, npc, [])
+            else:
+                no_hints_before_own_speech(player, "ordinary stock chat")
+            exchange("no", "As you wish.")
+            exchange("quest", "Well I would like to send our king a little present, but I do not have "
+                              "a suitable box. If you find a nice box, please bring it to me.")
+            if trailer:
+                hints(player, npc, ["king"])
+            else:
+                no_hints_before_own_speech(player, "ordinary stock chat")
+            player.logout()
+            player.wait_closed(10)

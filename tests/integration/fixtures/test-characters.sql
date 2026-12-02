@@ -104,3 +104,8 @@ VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9540, 'Druid Visitor', 7601, 1, 1, 2, 1, 150, 150, 400, 32445, 32213, 8, '', 0, 3);
+
+-- Visitor next to Seymour at the Rookgaard academy.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
+                     cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9824, 'School Visitor', 7601, 1, 1, 0, 5, 150, 150, 400, 32104, 32193, 7, '', 0, 3);

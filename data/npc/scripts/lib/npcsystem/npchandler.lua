@@ -6,6 +6,20 @@
 -- http://otfans.net/showthread.php?t=67810
 
 if(NpcHandler == nil) then
+	local say = selfSay
+	local focusedHandlers
+	if selfSayWithReplyContext then
+		local sayWithContext = selfSayWithReplyContext
+		focusedHandlers = setmetatable({}, {__mode = 'v'})
+		function selfSay(...)
+			local npc, speaker, message = sayWithContext(...)
+			local handler = focusedHandlers[npc]
+			if handler and handler.focus == speaker then
+				handler:sendReplyTopics(speaker, message)
+			end
+		end
+	end
+
 	
 	-- Constant talkdelay behaviors.
 	TALKDELAY_NONE = 0 -- No talkdelay. Npc will reply immedeatly.
@@ -142,6 +156,9 @@ if(NpcHandler == nil) then
 		if self.lastHintRecipient and self.lastHintRecipient ~= newFocus then
 			doPlayerSendNpcKeywordHints(self.lastHintRecipient, {})
 			self.lastHintRecipient = nil
+		end
+		if self.hintTopics then
+			focusedHandlers[getNpcCid()] = newFocus ~= 0 and self or nil
 		end
 		self.focus = newFocus
 		self:updateFocus()
@@ -339,7 +356,7 @@ if(NpcHandler == nil) then
 		if(callback == nil or callback()) then
 			
 			if(NPCHANDLER_TALKDELAY == TALKDELAY_ONTHINK and self.talkDelay.time ~= nil and self.talkDelay.message ~= nil and os.time() >= self.talkDelay.time) then
-				selfSay(self.talkDelay.message)
+				say(self.talkDelay.message)
 				if self.talkDelay.hintRecipient and self.talkDelay.hintRecipient == self.focus then
 					self:sendReplyTopics(self.focus, self.talkDelay.message)
 				end
@@ -459,7 +476,7 @@ if(NpcHandler == nil) then
 			shallDelay = true
 		end
 		if(NPCHANDLER_TALKDELAY == TALKDELAY_NONE or shallDelay == false) then
-			selfSay(message)
+			say(message)
 			if self.hintTopics and self.focus ~= 0 and (recipient == nil or recipient == self.focus) then
 				self:sendReplyTopics(self.focus, message)
 			end

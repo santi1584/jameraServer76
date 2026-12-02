@@ -2374,8 +2374,12 @@ void NpcScriptInterface::registerFunctions()
 	lua_register(m_luaState, "setNpcState", NpcScriptInterface::luaSetNpcState);
 	lua_register(m_luaState, "getNpcName", NpcScriptInterface::luaGetNpcName);
 	lua_register(m_luaState, "getNpcParameter", NpcScriptInterface::luaGetNpcParameter);
-	if(g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS))
+	if(g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS)){
 		lua_register(m_luaState, "doPlayerSendNpcKeywordHints", NpcScriptInterface::luaSendKeywordHints);
+		lua_pushboolean(m_luaState, true);
+		lua_pushcclosure(m_luaState, NpcScriptInterface::luaActionSay, 1);
+		lua_setglobal(m_luaState, "selfSayWithReplyContext");
+	}
 	lua_register(m_luaState, "doPlayerOpenShopWindow", NpcScriptInterface::luaOpenShopWindow);
 	lua_register(m_luaState, "doPlayerCloseShopWindow", NpcScriptInterface::luaCloseShopWindow);
 	lua_register(m_luaState, "doPlayerSendShopGoods", NpcScriptInterface::luaSendShopGoods);
@@ -2441,6 +2445,13 @@ int NpcScriptInterface::luaActionSay(lua_State* L)
 	Npc* npc = env->getNpc();
 	if(npc){
 		npc->doSay(msg);
+		// The NPC library uses this private variant to observe exactly what was spoken.
+		if(lua_toboolean(L, lua_upvalueindex(1)) && env->getNpcSpeaker()){
+			lua_pushnumber(L, npc->getID());
+			lua_pushnumber(L, env->getNpcSpeaker());
+			lua_pushlstring(L, msg.data(), msg.size());
+			return 3;
+		}
 	}
 
 	return 0;
@@ -3028,7 +3039,7 @@ void NpcScript::onCreatureSay(const Creature* creature, SpeakClasses type, const
 
 		env->setScriptId(m_onCreatureSay, m_scriptInterface);
 		env->setRealPos(m_npc->getPosition());
-		env->setNpc(m_npc);
+		env->setNpc(m_npc, creature->getID());
 
 		uint32_t cid = env->addThing(const_cast<Creature*>(creature));
 
