@@ -2,6 +2,7 @@
 
 import os
 import struct
+from contextlib import ExitStack
 
 import pytest
 
@@ -24,26 +25,46 @@ def test_nonpremium_owner_bed(server_control, connect, password_type, premium_on
     def stop():
         server_control._compose("stop", "--timeout", "60", "otserv", env_overrides=server_control.baseline)
 
-    stop()
-    # Readiness and both characters use this synthetic account. Restore the
-    # incoming verifier, including a possible earlier Argon2id conversion.
-    verifier, scheme = sql(f"SELECT HEX(password),password_scheme FROM accounts WHERE id={TEST_ACCOUNT}").split()
-    owner, paid, warnings, last_warning = sql(
-        f"SELECT owner,paid,warnings,lastwarning FROM houses WHERE id={house}"
-    ).split()
-    saved = sql(f"SELECT CONCAT('x',HEX(data)) FROM map_store WHERE house_id={house}")
-    try:
+    with ExitStack() as cleanup:
+        cleanup.callback(server_control.restart)
+        stop()
+        # Readiness and both characters use this synthetic account. Restore the
+        # incoming verifier, including a possible earlier Argon2id conversion.
+        verifier, scheme = sql(f"SELECT HEX(password),password_scheme FROM accounts WHERE id={TEST_ACCOUNT}").split()
+        owner, paid, warnings, last_warning = sql(
+            f"SELECT owner,paid,warnings,lastwarning FROM houses WHERE id={house}"
+        ).split()
+        saved = sql(f"SELECT CONCAT('x',HEX(data)) FROM map_store WHERE house_id={house}")
         # Seed fixtures are unowned. Leave the persisted items aside so this
         # run starts with the empty bed from the OTBM in both worlds.
         assert owner == "0"
         assert sql(f"SELECT COUNT(*) FROM house_lists WHERE house_id={house}") == "0"
+
+        def restore():
+            stop()
+            restore_blob = ""
+            if saved:
+                restore_blob = f"INSERT INTO map_store (house_id,data) VALUES ({house},UNHEX('{saved[1:]}'));"
+            sql(f"""
+                START TRANSACTION;
+                UPDATE accounts SET password=UNHEX('{verifier}'),password_scheme={scheme} WHERE id={TEST_ACCOUNT};
+                UPDATE houses SET owner={owner},paid={paid},warnings={warnings},lastwarning={last_warning}
+                WHERE id={house};
+                DELETE FROM map_store WHERE house_id={house};
+                {restore_blob}
+                COMMIT
+            """)
+
+        cleanup.callback(restore)
         credential = "'test'" if password_type == "plain" else "SHA1('test')"
         sql(f"""
+            START TRANSACTION;
             UPDATE accounts SET password={credential},password_scheme=0 WHERE id={TEST_ACCOUNT};
             UPDATE houses SET owner=9796 WHERE id={house};
             DELETE FROM map_store WHERE house_id={house};
             UPDATE players SET posx={beside.x},posy={beside.y},posz=7 WHERE id=9796;
-            UPDATE players SET posx={entry.x},posy={entry.y},posz=7 WHERE id=9797
+            UPDATE players SET posx={entry.x},posy={entry.y},posz=7 WHERE id=9797;
+            COMMIT
         """)
         settings = {"PasswordType": password_type, "PremOnlyBeds": premium_only,
                     "freePremium": False, "upgradePasswordsToArgon2id": False}
@@ -72,13 +93,3 @@ def test_nonpremium_owner_bed(server_control, connect, password_type, premium_on
         sleeper = "Nobody" if premium_only else "Bed Owner"
         witness.wait_for(lambda frame: frame.contains_string(f"You see a bed.\n{sleeper} is sleeping there.\n"), 5)
         witness.close()
-    finally:
-        stop()
-        sql(f"""
-            UPDATE accounts SET password=UNHEX('{verifier}'),password_scheme={scheme} WHERE id={TEST_ACCOUNT};
-            UPDATE houses SET owner={owner},paid={paid},warnings={warnings},lastwarning={last_warning} WHERE id={house};
-            DELETE FROM map_store WHERE house_id={house}
-        """)
-        if saved:
-            sql(f"INSERT INTO map_store (house_id,data) VALUES ({house},UNHEX('{saved[1:]}'))")
-        server_control.restart()
