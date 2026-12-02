@@ -335,7 +335,17 @@ if(Modules == nil) then
 	end
 	
 	function KeywordModule:addKeyword(keywords, reply)
-		self.npcHandler.keywordHandler:addKeyword(keywords, StdModule.say, {npcHandler = self.npcHandler, onlyFocus = true, text = reply, reset = true})
+		-- XML replies are unconditional for the focus player. Never evaluate a
+		-- script callback or expose an unspoken quest word to produce a hint.
+		local registered = self.npcHandler.keywordHandler:addKeyword(keywords, StdModule.say,
+			{npcHandler = self.npcHandler, onlyFocus = true, text = reply, reset = true})
+		local topic = keywords[1]
+		if doPlayerSendNpcKeywordHints and #keywords == 1 and #topic <= 48
+			and string.match(topic, '^[a-z][a-z0-9 ]*$') then
+			local handler = self.npcHandler
+			handler.hintTopics = handler.hintTopics or {}
+			table.insert(handler.hintTopics, registered)
+		end
 	end
 	
 	

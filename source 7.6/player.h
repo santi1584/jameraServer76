@@ -550,6 +550,8 @@ public:
 	const ShopInfoList& getShopItemList() const {return shopItemList;}
 	void sendShopWindow(const std::string& npcName, const ShopInfoList& itemList) const
 		{if(client) client->sendShopWindow(npcName, itemList);}
+	void sendNpcKeywordHints(uint32_t npcId, const std::vector<std::string>& words) const
+		{if(client) client->sendNpcKeywordHints(npcId, words);}
 	void sendShopGoods() const
 		{if(client) client->sendShopGoods();}
 	void sendCloseShopWindow() const

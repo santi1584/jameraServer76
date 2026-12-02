@@ -163,7 +163,7 @@ public:
 	void setName(const std::string& _houseName) {houseName = _houseName;}
 	const std::string& getName() const {return houseName;}
 
-	void setHouseOwner(uint32_t guid);
+	void setHouseOwner(uint32_t guid, const std::string* storedName = nullptr);
 	uint32_t getHouseOwner() const {return houseOwner;}
 
 	void setPaidUntil(uint32_t paid){paidUntil = paid;}
