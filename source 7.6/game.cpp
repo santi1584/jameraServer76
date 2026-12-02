@@ -296,6 +296,7 @@ uint32_t Game::cleanMap()
    std::stringstream cleanMessage;
    cleanMessage << "Cleaned " << returnCleanedItems << " items from the map";
    anonymousBroadcastMessage(MSG_STATUS_WARNING, cleanMessage.str());
+   return returnCleanedItems;
 }
 
 void Game::beforeServerSave(uint32_t minutes)

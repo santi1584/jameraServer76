@@ -314,8 +314,9 @@ void hexdump(unsigned char *_data, int _len) {
 // Upcase a char.
 char upchar(char c)
 {
-	if((c >= 97 && c <= 122) || (c <= -1 && c >= -32)){
-		return c-32;
+	const unsigned char byte = static_cast<unsigned char>(c);
+	if((byte >= 'a' && byte <= 'z') || byte >= 0xe0){
+		return static_cast<char>(byte - 32);
 	}
 	return c;
 }

@@ -50,8 +50,18 @@ DatabaseMySQL::DatabaseMySQL()
 		return;
 	}
 
+	// The stock 7.6 protocol sends Latin-1 bytes, including names and access lists.
+	if(mysql_options(&m_handle, MYSQL_SET_CHARSET_NAME, "latin1") != 0){
+		std::cout << "Could not select the stock client character set: " << mysql_error(&m_handle) << std::endl;
+		return;
+	}
+
 	// automatic reconnect
+#if MYSQL_VERSION_ID >= 80000 && !defined(MARIADB_BASE_VERSION)
+	bool reconnect = true;
+#else
 	my_bool reconnect = true;
+#endif
 	mysql_options(&m_handle, MYSQL_OPT_RECONNECT, &reconnect);
 
 	// connects to database

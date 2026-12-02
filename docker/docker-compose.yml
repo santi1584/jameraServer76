@@ -42,7 +42,7 @@ services:
       otserv-net:
         # Static address: service-name DNS proved unreliable on hosts whose
         # resolv.conf leaks the systemd-resolved stub into containers (seen
-        # under qemu emulation on arm64); a fixed IP needs no resolver.
+        # in older stacks); a fixed IP keeps existing connection settings valid.
         ipv4_address: 172.28.0.10
     # Tighten what the DB container can do — it shouldn't need to mount FS,
     # change network config, or do anything privileged.
@@ -72,12 +72,7 @@ services:
 
   otserv:
     stop_grace_period: 2m
-    # The 2017 autoconf build mis-links on native aarch64 (adrp relocation
-    # truncation in items.o regardless of gcc 7/8, -fPIC or -O level), so on
-    # ARM hosts the service runs as amd64 under qemu binfmt emulation — the
-    # architecture this setup was originally validated on. Install handlers
-    # once per boot: docker run --privileged --rm tonistiigi/binfmt --install amd64
-    platform: linux/amd64
+    # Compose builds for the native amd64 or arm64 host.
     build:
       # Build context is the repo root (one level up). The Dockerfile lives
       # in docker/ but needs to COPY the whole tree (source 7.6/, data/,

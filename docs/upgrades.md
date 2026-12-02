@@ -10,6 +10,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [Town area export](protocol/town-areas.md) | Generate the web client's music zones offline with `python3 tools/export-town-areas.py --client-zones`. No rebuild is required. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
+| [Fishing and magic progression](https://github.com/santi1584/jameraServer76/issues/108) | Fishing and magic now keep their configured per-player skill multipliers independently. Existing saved skill levels and progress load as usual. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#47, stock reconnect](https://github.com/santi1584/jameraServer76/pull/47) | An authenticated game login can replace the existing character connection. Serialize reconnect attempts and rebuild the client view from the login response. No new setting or wire message is required. |
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
@@ -28,8 +29,11 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#55, container shutdown](https://github.com/santi1584/jameraServer76/pull/55) | Use an ordinary Compose stop and allow the two-minute grace period for the final save. Verify a successful exit before rebuilding. Forced termination can still discard progress. |
 | [#34, maintained sources](https://github.com/santi1584/jameraServer76/pull/34) | Edit the maintained C++ in `source 7.6/`. Where an overlay exists under `overrides/`, edit that copy because it is applied during image construction. |
 | [#96, duplicate CI runs](https://github.com/santi1584/jameraServer76/pull/96) | CI checks an identical branch and PR tree once when the matching PR suite already exists. No operator action is required. |
+| [Native Ubuntu 24.04 builds](https://github.com/santi1584/jameraServer76/issues/72) | Rebuild the game image on its target amd64 or arm64 host. Keep the existing MariaDB volume and pre-upgrade backup. |
+| [Strict C++ build](https://github.com/santi1584/jameraServer76/issues/100) | The release and instrumented images compile without the permissive compiler flag. Use the existing rebuild command and saved volume. |
 | [Pinned CI builder](https://github.com/santi1584/jameraServer76/issues/60) | CI retries a transient BuildKit image pull up to three times. No operator action is required. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
+| [Map cleanup](https://github.com/santi1584/jameraServer76/issues/107) | Manual and scheduled map cleanup return the count shown in the existing broadcast. The same item-removal rules apply. |
 | [#49, sanitizer checks](https://github.com/santi1584/jameraServer76/pull/49) | The instrumented image is for testing. Ordinary builds keep the existing command set, saved field layout and network wire format. No operator action is required. |
 | [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
 | [#76, batch saves](https://github.com/santi1584/jameraServer76/pull/76) | Large saves now include the last row after a full SQL batch. No migration is needed. A previously omitted row can only be recovered from another copy, such as an earlier backup. |
@@ -47,4 +51,6 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
 
+- Native CI records GCC warning counts for both release architectures and the amd64 sanitizer image. A reduction requires lowering its baseline in the same change. Manual rebuilds need no new arguments.
+Integration worlds schedule daily maintenance away from unrelated timer checks. Deployed worlds keep their configured hour. [#144](https://github.com/santi1584/jameraServer76/issues/144)
 Starting at the exact daily save-warning second now schedules the warning on the next server tick. The configured save hour and countdown are preserved. [#139](https://github.com/santi1584/jameraServer76/issues/139)
