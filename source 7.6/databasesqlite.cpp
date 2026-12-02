@@ -275,13 +275,13 @@ const char* SQLiteResult::getDataStream(const std::string &s, unsigned long &siz
 
 bool SQLiteResult::next()
 {
-	// checks if after moving to next step we have a row result
-	return sqlite3_step(m_handle) == SQLITE_ROW;
+	const int step = sqlite3_step(m_handle);
+	m_readError = step != SQLITE_ROW && step != SQLITE_DONE;
+	return step == SQLITE_ROW;
 }
 
-SQLiteResult::SQLiteResult(sqlite3_stmt* stmt)
+SQLiteResult::SQLiteResult(sqlite3_stmt* stmt) : m_handle(stmt), m_readError(false)
 {
-	m_handle = stmt;
 	m_listNames.clear();
 
 	int32_t fields = sqlite3_column_count(m_handle);

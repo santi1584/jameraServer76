@@ -107,7 +107,10 @@ bool Map::loadMap(const std::string& identifier, const std::string& type)
 
 	IOMapSerialize* IOMapSerialize = IOMapSerialize::getInstance();
 	IOMapSerialize->loadHouseInfo(this);
-	IOMapSerialize->loadMap(this);
+	if(!IOMapSerialize->loadMap(this)){
+		std::cerr << "Unable to load persisted map items; refusing to open the world." << std::endl;
+		return false;
+	}
 
 	return true;
 }
