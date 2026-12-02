@@ -22,6 +22,7 @@
 #ifndef __OTSERV_GAME_H__
 #define __OTSERV_GAME_H__
 
+#include <atomic>
 #include <queue>
 #include <vector>
 #include <set>
@@ -581,7 +582,7 @@ protected:
 	void checkPlayersRecord();
 	uint16_t lastPlayersRecord;
 
-	GameState_t gameState;
+	std::atomic<GameState_t> gameState;
 	bool shutdownSaveFailed = false;
 	WorldType_t worldType;
 
