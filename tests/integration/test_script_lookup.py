@@ -23,9 +23,9 @@ def test_delayed_player_lookup_leaves_no_global_item_entry(server_control, conne
 
         def sample():
             admin.say("/closeserver")
-            admin.wait_for(lambda frame: frame.contains_string("Server is now closed."))
+            admin.wait_for(lambda frame: frame.contains_string("Server is now closed."), 10)
             admin.say("/openserver")
-            admin.wait_for(lambda frame: frame.contains_string("Server is now open."))
+            admin.wait_for(lambda frame: frame.contains_string("Server is now open."), 10)
             entries = re.findall(r"\[Script UID profile\] entries=(\d+) empty=(\d+)", server_control.logs())
             assert entries, "save did not record the registry profile"
             return tuple(map(int, entries[-1]))

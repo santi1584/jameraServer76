@@ -291,16 +291,16 @@ void ScriptEnviroment::insertThing(uint32_t uid, Thing* thing)
 
 Thing* ScriptEnviroment::getThingByUID(uint32_t uid)
 {
-	Thing* tmp = m_localMap[uid];
-	if(tmp && !tmp->isRemoved()){
-		return tmp;
+	const auto local = m_localMap.find(uid);
+	if(local != m_localMap.end() && local->second && !local->second->isRemoved()){
+		return local->second;
 	}
-	tmp = m_globalMap[uid];
-	if(tmp && !tmp->isRemoved()){
-		return tmp;
+	const auto global = m_globalMap.find(uid);
+	if(global != m_globalMap.end() && global->second && !global->second->isRemoved()){
+		return global->second;
 	}
 	if(uid >= 0x10000000){ //is a creature id
-		tmp = g_game.getCreatureByID(uid);
+		Thing* tmp = g_game.getCreatureByID(uid);
 		if(tmp && !tmp->isRemoved()){
 			m_localMap[uid] = tmp;
 			return tmp;
