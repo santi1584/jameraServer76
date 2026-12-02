@@ -453,6 +453,7 @@ bool Protocol76::parseFirstPacket(NetworkMessage& msg)
 	uint32_t accnumber = msg.GetU32();
 	const std::string name = msg.GetString();
 	const std::string password = msg.GetString();
+	m_requestedCapabilities = msg.getMessageLength() - msg.getReadPos() == 4 && msg.GetRaw() == "J76\x01";
 	
 	if(version < CLIENT_VERSION_MIN || version > CLIENT_VERSION_MAX){
 		disconnectClient(0x0A, STRING_CLIENT_VERSION);
@@ -479,16 +480,27 @@ bool Protocol76::parseFirstPacket(NetworkMessage& msg)
 		return false;
 	}
 	
-	std::string acc_pass;
-	if(!(IOAccount::instance()->getPassword(accnumber, name, acc_pass) && passwordTest(password,acc_pass))){
-		g_bans.addLoginAttempt(getIP(), false);
+	if(name.empty()){
 		getConnection()->closeConnection();
 		return false;
 	}
-	
-	g_bans.addLoginAttempt(getIP(), true);
-	Dispatcher::getDispatcher().addTask(
-		createTask(boost::bind(&Protocol76::login, this, name)));
+	authenticate(accnumber, name, password, [this, accnumber, name](Authentication outcome) {
+		if(outcome == Authentication::Unavailable){
+			disconnectClient(0x14, "Login service is busy. Please try again.");
+			return;
+		}
+		if(outcome != Authentication::Accepted){
+			g_bans.addLoginAttempt(getIP(), false);
+			getConnection()->closeConnection();
+			return;
+		}
+		if(g_game.getGameState() == GAME_STATE_SHUTDOWN || g_bans.isDeleted(accnumber) || g_bans.isIpBanished(getIP())){
+			getConnection()->closeConnection();
+			return;
+		}
+		g_bans.addLoginAttempt(getIP(), true);
+		Dispatcher::getDispatcher().addTask(createTask(boost::bind(&Protocol76::login, this, name)));
+	});
 
 	return true;
 }
@@ -613,6 +625,11 @@ void Protocol76::parsePacket(NetworkMessage &msg)
 
 	case 0x78: // throw item
 		parseThrow(msg);
+		break;
+
+	case 0xEA: // Explicit per-connection subscription for understood NPC hints.
+		if(m_requestedCapabilities && msg.getMessageLength() - msg.getReadPos() == 1)
+			m_subscribedNpcHints.store(msg.GetByte() == 1);
 		break;
 
 	case 0x7A: // npc shop: buy item
@@ -1853,6 +1870,27 @@ void Protocol76::sendCloseTrade()
 	}
 }
 
+void Protocol76::sendNpcKeywordHints(uint32_t npcId, const std::vector<std::string>& words)
+{
+	if(!m_offeredNpcHints || !m_subscribedNpcHints.load() || !g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS))
+		return;
+	NetworkMessage_ptr msg = getOutputBuffer();
+	if(!msg)
+		return;
+	size_t bytes = 6;
+	for(const auto& word : words)
+		bytes += 2 + word.size();
+	if(msg->getReadPos() + bytes >= NETWORKMESSAGE_MAXSIZE - 16)
+		return;
+
+	TRACK_MESSAGE(msg);
+	msg->AddByte(0xEA);
+	msg->AddU32(npcId);
+	msg->AddByte(static_cast<uint8_t>(words.size()));
+	for(const auto& word : words)
+		msg->AddString(word);
+}
+
 void Protocol76::sendShopWindow(const std::string& npcName, const ShopInfoList& itemList)
 {
 	NetworkMessage_ptr msg = getOutputBuffer();
@@ -2167,6 +2205,19 @@ void Protocol76::sendAddCreature(const Creature* creature, bool isLogin)
 
 				AddPlayerStats(msg);
 				AddPlayerSkills(msg);
+
+				if(m_requestedCapabilities && g_config.getBool(ConfigManager::PROTOCOL_CAPABILITIES)){
+					uint32_t features = g_config.getBool(ConfigManager::NPC_SHOP_WINDOW) ? 1u : 0u;
+					if(g_config.getBool(ConfigManager::ALLOW_BATTLE_WINDOW_SELF_USE))
+						features |= 2u;
+					m_offeredNpcHints = g_config.getBool(ConfigManager::NPC_KEYWORD_HINTS);
+					if(m_offeredNpcHints)
+						features |= 4u;
+					msg->AddByte(0xE9);
+					msg->AddByte(1); // capabilities version
+					msg->AddU16(sizeof(features));
+					msg->AddU32(features);
+				}
 
 				//gameworld light-settings
 				LightInfo lightInfo;

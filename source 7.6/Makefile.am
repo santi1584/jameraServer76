@@ -28,7 +28,7 @@ otserv_SOURCES = account.cpp actions.cpp allocator.cpp ban.cpp baseevents.cpp be
 	chat.cpp combat.cpp commands.cpp condition.cpp configmanager.cpp connection.cpp \
 	container.cpp creature.cpp creatureevent.cpp cylinder.cpp database.cpp \
 	databasemysql.cpp databasesqlite.cpp depot.cpp exception.cpp fileloader.cpp \
-	game.cpp house.cpp housetile.cpp ioaccount.cpp iomapotbm.cpp iomapserialize.cpp \
+	game.cpp house.cpp housetile.cpp ioaccount.cpp passwordhash.cpp passwordhash.h iomapotbm.cpp iomapserialize.cpp \
         iomapxml.cpp ioplayer.cpp item.cpp items.cpp logger.cpp luascript.cpp mailbox.cpp \
 	map.cpp md5.cpp monster.cpp monsters.cpp movement.cpp networkmessage.cpp npc.cpp \
 	otpch.cpp otserv.cpp outfit.cpp outputmessage.cpp party.cpp player.cpp position.cpp \

@@ -41,10 +41,9 @@ Account IOAccount::loadAccount(uint32_t accno)
 	DBQuery query;
 	DBResult* result;
 
-	query << "SELECT `id`, `password`, `premend`, `warnings` FROM `accounts` WHERE `id` = " << accno;
+	query << "SELECT `id`, `premend`, `warnings` FROM `accounts` WHERE `id` = " << accno;
 	if((result = db->storeQuery(query.str()))){
 		acc.accnumber = result->getDataInt("id");
-		acc.password = result->getDataString("password");
 		acc.premEnd = result->getDataInt("premend");
 		acc.warnings = result->getDataInt("warnings");
 		db->freeResult(result);
@@ -78,18 +77,32 @@ bool IOAccount::saveAccount(Account acc)
 	return db->executeQuery(query.str());
 }
 
-bool IOAccount::getPassword(uint32_t accno, const std::string &name, std::string &password)
+bool IOAccount::getPassword(uint32_t accno, const std::string& character, std::string& password, int32_t& scheme)
 {
 	Database* db = Database::instance();
 	DBQuery query;
-	DBResult* result;
-
-	query << "SELECT `accounts`.`password` AS `password` FROM `accounts`, `players` WHERE `accounts`.`id` = " << accno << " AND `accounts`.`id` = `players`.`account_id` AND `players`.`name` = " << db->escapeString(name);
-	if((result = db->storeQuery(query.str()))){
-		password = result->getDataString("password");
+	query << "SELECT accounts.password, accounts.password_scheme FROM accounts ";
+	if(!character.empty())
+		query << "JOIN players ON players.account_id=accounts.id AND players.name=" << db->escapeString(character) << " ";
+	query << "WHERE accounts.id=" << accno;
+	DBResult* result = db->storeQuery(query.str());
+	if(!result)
+		return false;
+	unsigned long length = 0;
+	const char* bytes = result->getDataStream("password", length);
+	if(!bytes){
 		db->freeResult(result);
-		return true;
+		return false;
 	}
+	password.assign(bytes, length);
+	scheme = result->getDataInt("password_scheme");
+	db->freeResult(result);
+	return true;
+}
 
-	return false;
+bool IOAccount::replaceLegacyPassword(uint32_t accno, const std::string& previous, const std::string& encoded)
+{
+	// DBQuery holds the shared driver mutex through statement execution.
+	DBQuery lock;
+	return Database::instance()->replaceLegacyPassword(accno, previous, encoded);
 }

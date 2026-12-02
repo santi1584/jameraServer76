@@ -69,6 +69,7 @@ public:
 	DATABASE_VIRTUAL const char* getDataStream(const std::string &s, unsigned long &size);
 
 	DATABASE_VIRTUAL bool next();
+	DATABASE_VIRTUAL bool hasReadError() const { return m_readError; }
 
 protected:
 	SQLiteResult(sqlite3_stmt* stmt);
@@ -78,6 +79,7 @@ protected:
 	listNames_t m_listNames;
 
 	sqlite3_stmt* m_handle;
+	bool m_readError;
 };
 
 #endif
