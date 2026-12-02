@@ -70,7 +70,6 @@ RUN ./autogen.sh
 #   -std=c++14 — the source predates C++17 removals (auto_ptr, random_shuffle).
 #                C++14 keeps them around and is otherwise modern enough that
 #                std::unordered_set works without the tr1 qualifier.
-#   -fpermissive — tolerate the modest pile of implicit-conversion warnings.
 #   -Wno-deprecated-declarations — boost 1.65 sprinkles these across asio.
 #   -pthread — modern ld is strict about transitively-needed shared libs;
 #              boost doesn't drag in libpthread on its own.
@@ -82,7 +81,7 @@ RUN case "$SANITIZE" in \
       1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all"; compile_extra="-fno-pie"; link_extra="-no-pie" ;; \
       *) echo "SANITIZE must be 0 or 1" >&2; exit 2 ;; \
     esac \
- && cxxflags="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations" \
+ && cxxflags="$optimization -std=c++14 -Wno-deprecated-declarations" \
  && ./configure \
     CXXFLAGS="$cxxflags" \
     LDFLAGS="-pthread" \

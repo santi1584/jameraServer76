@@ -25,6 +25,7 @@
 #include "const76.h"
 
 #include <list>
+#include <string>
 #include <vector>
 #include <map>
 

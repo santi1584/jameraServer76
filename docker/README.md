@@ -202,9 +202,8 @@ modern gcc/g++:
   bool→pointer conversion even with `-fpermissive`. Changed to
   `return NULL;`.
 
-The Dockerfile passes `-std=c++14 -fpermissive
--Wno-deprecated-declarations` and `-pthread` so the rest of the 2017
-source compiles cleanly against Ubuntu 18.04's toolchain.
+Both image modes compile with `-std=c++14 -Wno-deprecated-declarations`
+and link with `-pthread`. The compiler rejects invalid C++ conversions.
 
 CI pins the Ubuntu base by digest and caches both stages' layers in GitHub
 Actions. A cold build still downloads Bionic packages. The integration job
@@ -225,11 +224,8 @@ when otserv started. The compose file uses a healthcheck-gated
 mapping in `docker-compose.yml` (the `ports:` line; container side stays
 7171).
 
-**Build fails during compile.** The source is from 2017; modern gcc may
-flag warnings as errors in stricter modes. The Dockerfile already passes
-`-fpermissive -Wno-deprecated-declarations` to soften that. If you hit a
-new failure, run `./build.sh` so the full output is captured to
-`build.log`.
+**Build fails during compile.** Run `./build.sh` to capture the compiler
+command and first error in `build.log`.
 
 ### Optional password conversion
 
