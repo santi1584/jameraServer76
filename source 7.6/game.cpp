@@ -138,7 +138,6 @@ void Game::setGameState(GameState_t newState)
 					ConfigManager::DATA_DIRECTORY) + "/raids/raids.xml");
 				Raids::getInstance()->startup();
 				
-				loadGameState();
 				break;
 			}
 
@@ -351,9 +350,9 @@ void Game::serverSaveNow()
     }
 } 
 
-void Game::loadGameState()
+bool Game::loadGameState()
 {
-	ScriptEnviroment::loadGameState();
+	return ScriptEnviroment::loadGameState();
 }
 
 int Game::loadMap(std::string filename, std::string filekind)
