@@ -56,4 +56,5 @@ Add an entry with each subsequent change, including the default for new options,
 path for existing volumes, and any action needed by a stock or web client.
 
 - MySQL statement and transaction errors in normal builds now identify the operation, error number and SQLSTATE. Operator-enabled debug SQL builds still trace query text.
+- Periodic save logs report refused player or map writes and still schedule the next save. A successful neighboring player save is retained.
 Starting at the exact daily save-warning second now schedules the warning on the next server tick. The configured save hour and countdown are preserved. [#139](https://github.com/santi1584/jameraServer76/issues/139)
