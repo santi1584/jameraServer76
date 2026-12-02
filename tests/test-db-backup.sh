@@ -36,7 +36,8 @@ wait_ready() {
 }
 
 docker network create "$NET" >/dev/null
-docker run -d --name "$SRC" --network "$NET" \
+# Override the image-declared data volume for both disposable databases.
+docker run -d --name "$SRC" --network "$NET" --tmpfs /var/lib/mysql \
 	-e MARIADB_ROOT_PASSWORD="$PASS" -e MARIADB_DATABASE=ot_teste3 \
 	-e MARIADB_USER=otserv -e MARIADB_PASSWORD="$PASS" \
 	-v "$ROOT/ot_teste3.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro" "$IMAGE" >/dev/null
@@ -80,7 +81,7 @@ latest="$(ls "$WORK"/ot_teste3-*.sql.gz | sort | tail -n 1)"
 gzip -dc "$latest" | tail -n 1 | grep -q '^-- Dump completed' || fail "latest dump is incomplete"
 
 # Restore into a second, fresh server (as root: triggers carry DEFINER=root).
-docker run -d --name "$DST" --network "$NET" \
+docker run -d --name "$DST" --network "$NET" --tmpfs /var/lib/mysql \
 	-e MARIADB_ROOT_PASSWORD="$PASS" -e MARIADB_DATABASE=ot_teste3 \
 	-e MARIADB_USER=otserv -e MARIADB_PASSWORD="$PASS" "$IMAGE" >/dev/null
 wait_ready "$DST"; sleep 5; wait_ready "$DST"
