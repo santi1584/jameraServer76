@@ -16,6 +16,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#43, operator upgrade notes](https://github.com/santi1584/jameraServer76/pull/43) | Read this history before a manual rebuild. |
 | [Held-walk test route](https://github.com/santi1584/jameraServer76/issues/121) | The walking test character starts away from moving NPCs. Existing gameplay and maps are unchanged. |
 | [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
+| Duplicate movement registrations | Startup no longer repeats warnings for the shipped step tiles, ring and necklace. Their existing handlers still run. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
 | [Daily maintenance in tests](https://github.com/santi1584/jameraServer76/issues/144) | Disposable worlds schedule maintenance away from independent timer checks. Deployed worlds keep their configured hour. |
