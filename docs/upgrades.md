@@ -7,6 +7,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 | Change | What the operator or player will notice |
 | --- | --- |
+| [Premium-only beds](https://github.com/santi1584/jameraServer76/issues/83) | Review `PremOnlyBeds` before rebuilding. The shipped `true` now requires premium status for bed use even with plain passwords. Set it to `false` to allow eligible non-premium house users to sleep, including with MD5 or SHA1 passwords. Keep the existing password format and database volume. |
 | [Town area export](protocol/town-areas.md) | Generate the web client's music zones offline with `python3 tools/export-town-areas.py --client-zones`. No rebuild is required. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |

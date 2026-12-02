@@ -128,7 +128,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confInteger[SAVE_CLIENT_DEBUG_ASSERTIONS] = getGlobalBoolean(L, "SaveClientDebug", false);
 	m_confInteger[CHECK_ACCOUNTS] = getGlobalBoolean(L, "CheckAccounts", false);
 	m_confInteger[USE_ACCBALANCE] = getGlobalBoolean(L, "UseAccBalance", false);
-	m_confInteger[PREMIUM_ONLY_BEDS] = getGlobalBoolean(L, "PremOnlyBeds", true);
+	m_confBool[PREMIUM_ONLY_BEDS] = getGlobalBoolean(L, "PremOnlyBeds", true);
 
 	m_confInteger[FRAG_TIME] = getGlobalNumber(L, "TimeToDecreaseFrags", 24 * 60 * 60 * 1000);
 	m_confInteger[MAX_IDLE_TIME] = getGlobalNumber(L, "MaxIdleTime", 15);
@@ -197,7 +197,7 @@ bool ConfigManager::reload()
 	return loadFile(m_confString[CONFIG_FILE]);
 }
 
-const std::string& ConfigManager::getString(uint32_t _what) const
+const std::string& ConfigManager::getString(string_config_t _what) const
 {
     if(m_isLoaded && _what < LAST_STRING_CONFIG){
         return m_confString[_what];
@@ -208,7 +208,7 @@ const std::string& ConfigManager::getString(uint32_t _what) const
     }
 }
 
-int ConfigManager::getNumber(uint32_t _what) const
+int ConfigManager::getNumber(integer_config_t _what) const
 {
 	if(m_isLoaded && _what < LAST_INTEGER_CONFIG)
 		return m_confInteger[_what];
@@ -218,7 +218,7 @@ int ConfigManager::getNumber(uint32_t _what) const
 		return 0;
 	}
 }
-bool ConfigManager::setNumber(uint32_t _what, int _value)
+bool ConfigManager::setNumber(integer_config_t _what, int _value)
 {
 	if(_what < LAST_INTEGER_CONFIG)
 	{
@@ -232,7 +232,7 @@ bool ConfigManager::setNumber(uint32_t _what, int _value)
 	}
 }
 
-bool ConfigManager::setString(uint32_t _what, const std::string& _value)
+bool ConfigManager::setString(string_config_t _what, const std::string& _value)
 {
 	if(_what < LAST_STRING_CONFIG)
 	{
@@ -347,7 +347,7 @@ void ConfigManager::moveValue(lua_State* from, lua_State* to)
 	lua_pop(from, 1);
 }
 
-bool ConfigManager::getBool(uint32_t _what) const
+bool ConfigManager::getBool(bool_config_t _what) const
 {
 	if(m_isLoaded && _what < LAST_BOOL_CONFIG)
 		return m_confBool[_what];
