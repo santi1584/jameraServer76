@@ -4,14 +4,12 @@
 # Stage 1 — builder
 # ----------------------------------------------------------------------------
 # Compile the otserv binary from the bundled C++ source.
-# Ubuntu 18.04 is old enough that 2017-era OTServ C++ compiles cleanly and
-# new enough that boost 1.65, lua 5.1, libxml2, libmysqlclient, libpq, and
-# unixodbc are all one apt-get away.
+# Ubuntu 24.04 supplies native amd64 and arm64 compilers and runtime libraries.
 #
 # Build context is the *repo root* (set by docker-compose.yml `context: ..`)
 # so this Dockerfile can COPY directly from `source 7.6/`, `data/`, etc.
 # ============================================================================
-ARG UBUNTU_IMAGE=ubuntu:18.04@sha256:152dc042452c496007f07ca9127571cb9c29697f42acbfad72324b2bb2e43c98
+ARG UBUNTU_IMAGE=ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b
 FROM ${UBUNTU_IMAGE} AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -25,7 +23,7 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     automake \
     libtool \
     pkg-config \
-    libboost-all-dev \
+    libboost-thread-dev libboost-regex-dev libboost-date-time-dev libboost-system-dev \
     libgmp-dev \
     libsodium-dev \
     liblua5.1-0-dev \
@@ -70,8 +68,7 @@ RUN ./autogen.sh
 #   -std=c++14 — the source predates C++17 removals (auto_ptr, random_shuffle).
 #                C++14 keeps them around and is otherwise modern enough that
 #                std::unordered_set works without the tr1 qualifier.
-#   -fpermissive — tolerate the modest pile of implicit-conversion warnings.
-#   -Wno-deprecated-declarations — boost 1.65 sprinkles these across asio.
+#   -Wno-deprecated-declarations — legacy STL and Boost interfaces use deprecated declarations.
 #   -pthread — modern ld is strict about transitively-needed shared libs;
 #              boost doesn't drag in libpthread on its own.
 #   --enable-mysql — configure.ac defaults to SQLite, which mismatches the
@@ -82,7 +79,7 @@ RUN case "$SANITIZE" in \
       1) optimization="-O1 -g1 -fno-omit-frame-pointer"; instrumentation="-fsanitize=address,undefined -fno-sanitize-recover=all"; compile_extra="-fno-pie"; link_extra="-no-pie" ;; \
       *) echo "SANITIZE must be 0 or 1" >&2; exit 2 ;; \
     esac \
- && cxxflags="$optimization -std=c++14 -fpermissive -Wno-deprecated-declarations" \
+ && cxxflags="$optimization -std=c++14 -Wno-deprecated-declarations" \
  && ./configure \
     CXXFLAGS="$cxxflags" \
     LDFLAGS="-pthread" \
@@ -109,27 +106,28 @@ FROM ${UBUNTU_IMAGE} AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 
 ARG SANITIZE=0
-RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan4 libubsan0; fi \
+RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan8 libubsan1; fi \
   && apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends "$@" \
-    libboost-system1.65.1 \
-    libboost-thread1.65.1 \
-    libboost-regex1.65.1 \
-    libboost-date-time1.65.1 \
-    libboost-filesystem1.65.1 \
+    libboost-system1.83.0 \
+    libboost-thread1.83.0 \
+    libboost-regex1.83.0 \
+    libboost-date-time1.83.0 \
+    libboost-filesystem1.83.0 \
     libgmp10 \
     libsodium23 \
     liblua5.1-0 \
     libxml2 \
-    libmysqlclient20 \
+    libmysqlclient21 \
     libpq5 \
     libsqlite3-0 \
-    libodbc1 \
+    libodbc2 \
     netcat-openbsd \
   && rm -rf /var/lib/apt/lists/*
 
 # Non-root user. UID/GID 1000 matches the typical host user on Linux/Mac so
 # bind-mounted volumes (if any) don't end up owned by root.
-RUN useradd --create-home --uid 1000 --shell /bin/bash otserv
+RUN usermod -G '' -l otserv -d /home/otserv -m ubuntu && groupmod -n otserv ubuntu \
+  && test "$(id -G otserv)" = 1000
 
 WORKDIR /app
 

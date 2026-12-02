@@ -1,0 +1,4 @@
+<npc name="CI Probe" script="ci-variant-probe.lua" autowalk="0">
+    <health now="100" max="100"/>
+    <look type="128"/>
+</npc>

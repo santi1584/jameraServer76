@@ -38,8 +38,8 @@ overlay when one exists. List compiled C++ sources in `source 7.6/Makefile.am`.
    test for player-visible changes. Extend `tests/integration/tibia76.py` as
    needed. If reproduction fails, record the attempts and add a diagnostic.
    Measure performance with the same harness before and after the change.
-3. Check Docker, CPU architecture and available memory. The current image is
-   amd64 and the full world needs about 2.6 GiB per server. Use the test
+3. Check Docker, CPU architecture and available memory. The game builds natively on
+   amd64 and arm64. The full world needs about 2.6 GiB per server. Use the test
    Compose stack with its own project and port. The dev database may hold
    games in progress. Run the image build, `tests/run-lua-tests.sh`,
    `tests/test-db-backup.sh` and `tests/run-integration-tests.sh`, plus the
