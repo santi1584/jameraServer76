@@ -309,7 +309,12 @@ def interaction_updates(frame, known_names):
     reader = Reader(frame.payload)
     while reader.remaining():
         opcode = reader.u8()
-        if opcode == 0x6E:
+        if opcode == 0xEA:
+            npc, count = reader.u32(), reader.u8()
+            if count > 24:
+                raise ProtocolError("too many NPC keyword hints")
+            yield "npc_keywords", (npc, [reader.string() for _ in range(count)])
+        elif opcode == 0x6E:
             window, sprite, name = reader.u8(), reader.u16(), reader.string()
             capacity, parent, size = reader.u8(), reader.u8(), reader.u8()
             contents = [read_item(reader, reader.u16()) for _ in range(size)]

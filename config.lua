@@ -311,6 +311,9 @@
 	-- See docs/protocol/capabilities.md.
 	enableProtocolCapabilities = false
 
+-- Offer public NPC dialogue keywords to clients that negotiate capabilities.
+enableNpcKeywordHints = false
+
 	--- NPC SHOP WINDOW ---
 
 	-- Send the structured npc shop window (opcodes 0x7A-0x7C, see

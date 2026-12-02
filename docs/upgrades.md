@@ -9,6 +9,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | --- | --- |
 | [Town area export](protocol/town-areas.md) | Generate the web client's music zones offline with `python3 tools/export-town-areas.py --client-zones`. No rebuild is required. |
 | [#52, combat and looting tests](https://github.com/santi1584/jameraServer76/pull/52) | CI checks that gold taken from a defeated monster survives logout. No operator action is required. |
+| [NPC dialogue hints](protocol/npc-keywords.md) | Enable both `enableNpcKeywordHints` and capability negotiation, then restart to offer contextual NPC words to compatible clients. Both default to false. |
 | [#51, NPC conversation tests](https://github.com/santi1584/jameraServer76/pull/51) | CI checks Quentin's greeting and reply on both maps. No operator or client action is required. |
 | [#46, container and spell tests](https://github.com/santi1584/jameraServer76/pull/46) | No operator action is required. The integration suite now checks eating, container updates, ordinary chat and a light spell. |
 | [#47, stock reconnect](https://github.com/santi1584/jameraServer76/pull/47) | An authenticated game login can replace the existing character connection. Serialize reconnect attempts and rebuild the client view from the login response. No new setting or wire message is required. |

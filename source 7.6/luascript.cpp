@@ -95,6 +95,7 @@ ScriptEnviroment::~ScriptEnviroment()
 
 void ScriptEnviroment::resetEnv()
 {
+	m_npcSpeaker = 0;
 	m_scriptId = 0;
 	m_callbackId = 0;
 	m_timerEvent = false;
