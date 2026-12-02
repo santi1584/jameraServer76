@@ -17,8 +17,10 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#85, item use during a step](https://github.com/santi1584/jameraServer76/pull/85) | An early movement request keeps the existing item-use deadline. Completing another step and using an item still apply their usual cooldowns. |
 | [#87, Marvik spawn](https://github.com/santi1584/jameraServer76/pull/87) | Marvik loads at his existing underground spawn after rebuild. His spell list and prices use the existing NPC definition. |
 | [#42, test world](https://github.com/santi1584/jameraServer76/pull/42) | The integration runner now defaults to a 33×33 test world. Set `JAMERA_TEST_WORLD=full` to test the shipped map. The deployed world and saved houses use their existing configuration. |
+| [Daily maintenance in tests](https://github.com/santi1584/jameraServer76/issues/144) | Disposable worlds schedule maintenance away from independent timer checks. Deployed worlds keep their configured hour. |
 | [#93, tile memory](https://github.com/santi1584/jameraServer76/pull/93) | The game allocates a tile’s creature list on first use. Rebuild normally using the existing map and volume. |
 | [#40, backup publication](https://github.com/santi1584/jameraServer76/pull/40) | New snapshot files are owner-readable only. Distinct successful snapshots from the same second are retained according to BACKUP_KEEP. Existing archives remain restorable. |
+| [#90, optional password upgrades](https://github.com/santi1584/jameraServer76/pull/90) | Migration 0002 adds a format marker and preserves every existing credential. Keep the backup and retain the volume. The default `upgradePasswordsToArgon2id = false` keeps the configured legacy login behavior. Enabling it converts a password after a correct login. Converted accounts require a build that supports Argon2id even if further upgrades are turned off. |
 | [#38, startup migrations](https://github.com/santi1584/jameraServer76/pull/38) | Log players out, stop the old game, retain the MariaDB volume and ensure `docker/backups/` is writable by `BACKUP_UID:BACKUP_GID` (default `1000:1000`). On `docker compose up --build`, the migration service takes a restorable dump under `backups/pre-migration/` before creating the version ledger. Existing player data is preserved. See [migration and restore instructions](../docker/README.md). |
 | [#41, Docker networking](https://github.com/santi1584/jameraServer76/pull/41) | The Compose bridge allows outbound connections. MariaDB is unpublished, and the game port binds to host loopback. Apply host firewall rules if the deployment requires egress restrictions. |
 | [#37, integration client](https://github.com/santi1584/jameraServer76/pull/37) | The test client reads the login map, inventory and player stats. No operator action is required. |
@@ -46,3 +48,5 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 
 Add an entry with each subsequent change, including the default for new options, the migration
 path for existing volumes, and any action needed by a stock or web client.
+
+Starting at the exact daily save-warning second now schedules the warning on the next server tick. The configured save hour and countdown are preserved. [#139](https://github.com/santi1584/jameraServer76/issues/139)
