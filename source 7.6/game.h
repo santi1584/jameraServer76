@@ -474,7 +474,7 @@ public:
 	uint32_t cleanMap();
 	void beforeServerSave(uint32_t minutes);
 	void serverSaveNow();
-	void loadGameState();
+	bool loadGameState();
 	void refreshMap(Map::TileMap::iterator* begin = NULL, int clean_max = 0);
 	void proceduralRefresh(Map::TileMap::iterator* begin = NULL);
 
