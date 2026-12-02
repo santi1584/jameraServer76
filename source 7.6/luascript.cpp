@@ -19,6 +19,7 @@
 //////////////////////////////////////////////////////////////////////
 #include "otpch.h"
 
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <sstream>
@@ -2504,14 +2505,20 @@ int LuaScriptInterface::luaDoPlayerAddSkillTry(lua_State *L)
 	}
 
 	uint32_t n = popNumber(L);
-	uint32_t skillid = popNumber(L);
+	const lua_Number skill = lua_tonumber(L, -1);
+	if(!lua_isnumber(L, -1) || !(skill >= SKILL_FIRST && skill <= SKILL_LAST) || std::floor(skill) != skill){
+		reportErrorFunc("No valid skillId");
+		lua_pushnumber(L, LUA_ERROR);
+		return 1;
+	}
+	lua_pop(L, 1);
 	uint32_t cid = popNumber(L);
 
 	ScriptEnviroment* env = getScriptEnv();
 
 	Player* player = env->getPlayerByUID(cid);
 	if(player){
-		player->addSkillAdvance((skills_t)skillid, n, useMultiplier);
+		player->addSkillAdvance(static_cast<skills_t>(static_cast<uint32_t>(skill)), n, useMultiplier);
 		lua_pushnumber(L, LUA_NO_ERROR);
 	}
 	else{

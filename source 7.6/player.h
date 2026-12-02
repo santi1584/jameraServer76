@@ -398,7 +398,7 @@ public:
 	bool canLogout();
 
 	//rate variables
-	float skill_multiplier[SKILL_LAST];
+	float skill_multiplier[SKILL_LAST + 1];
 	float magic_multiplier;
 	float exp_multiplier;
 
