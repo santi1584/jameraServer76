@@ -146,6 +146,9 @@ public:
 	* @param std::string query
 	* @return results object (null on error)
 	*/
+	// The production MariaDB driver binds credentials without logging their contents.
+	DATABASE_VIRTUAL bool replaceLegacyPassword(uint32_t, const std::string&, const std::string&) { return false; }
+
 	DATABASE_VIRTUAL DBResult* storeQuery(const std::string &query) { return 0; }
 
 	/**
