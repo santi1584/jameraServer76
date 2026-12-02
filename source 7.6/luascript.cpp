@@ -19,6 +19,8 @@
 //////////////////////////////////////////////////////////////////////
 #include "otpch.h"
 
+#include <algorithm>
+#include <cstdlib>
 #include <string>
 #include <iostream>
 #include <sstream>
@@ -115,6 +117,14 @@ void ScriptEnviroment::resetEnv()
 
 bool ScriptEnviroment::saveGameState()
 {
+    const char* profile = std::getenv("JAMERA_PROFILE_SCRIPT_UIDS");
+    if(profile && std::string(profile) == "1"){
+        const auto empty = std::count_if(m_globalMap.begin(), m_globalMap.end(),
+            [](const ThingMap::value_type& entry){ return entry.second == NULL; });
+        std::cout << "[Script UID profile] entries=" << m_globalMap.size()
+                  << " empty=" << empty << std::endl;
+    }
+
     Database* db = Database::instance();
     DBQuery query;
     DBTransaction transaction(db);
@@ -271,16 +281,16 @@ void ScriptEnviroment::insertThing(uint32_t uid, Thing* thing)
 
 Thing* ScriptEnviroment::getThingByUID(uint32_t uid)
 {
-	Thing* tmp = m_localMap[uid];
-	if(tmp && !tmp->isRemoved()){
-		return tmp;
+	const auto local = m_localMap.find(uid);
+	if(local != m_localMap.end() && local->second && !local->second->isRemoved()){
+		return local->second;
 	}
-	tmp = m_globalMap[uid];
-	if(tmp && !tmp->isRemoved()){
-		return tmp;
+	const auto global = m_globalMap.find(uid);
+	if(global != m_globalMap.end() && global->second && !global->second->isRemoved()){
+		return global->second;
 	}
 	if(uid >= 0x10000000){ //is a creature id
-		tmp = g_game.getCreatureByID(uid);
+		Thing* tmp = g_game.getCreatureByID(uid);
 		if(tmp && !tmp->isRemoved()){
 			m_localMap[uid] = tmp;
 			return tmp;
