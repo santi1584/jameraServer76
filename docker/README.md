@@ -245,3 +245,37 @@ the password and its format marker in one database statement. A new credential
 in the configured legacy format uses `password_scheme=0`. Keep access to
 backups and database query logs restricted because they can contain stored
 password verifiers.
+
+## Optional Rust route library
+
+The normal build uses the C++ pathfinder. To link and check the versioned Rust
+interface, use the following commands from the repository root with the usual
+database volume in place.
+
+```sh
+docker compose -f docker/docker-compose.yml build --build-arg RUST_ROUTE=1 otserv
+docker compose -f docker/docker-compose.yml up -d --no-build
+```
+
+The build pins the head of upstream PR 1 at
+`9cc63b45bce43c7d9e9665058fa2db327f2b37b8`. Startup prints the verified ABI
+and exits before opening a database connection on mismatch. When a player
+walks to a wall to hang an item, the optional build copies the 33×33 walk-cost
+grid around the player and compares the Rust route with the C++ directions.
+The game always follows the C++ answer. Monster searches use their existing
+path. Destinations outside the snapshot produce an outside-window diagnostic.
+An ABI error or a difference prints the endpoints and result to the server log.
+
+Matching routes are quiet during ordinary play. For a targeted measurement,
+set `JAMERA_ROUTE_PROFILE=1` in the game container's environment. Each match
+then prints the grid size, route length, and snapshot and search times in
+microseconds. Restart without the variable to resume quiet comparisons.
+
+For development, substitute a local upstream checkout with the same workspace
+layout. This command uses the host architecture. Set `--platform linux/amd64`
+when building for the amd64 Compose service on a different architecture.
+
+```sh
+docker buildx build --build-context route-source=../otserver-rust \
+  --build-arg RUST_ROUTE=1 --load -t jamera-route-local -f docker/Dockerfile .
+```

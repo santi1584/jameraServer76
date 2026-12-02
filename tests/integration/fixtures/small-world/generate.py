@@ -26,6 +26,9 @@ def world():
         for x in range(112, 145):
             if (x, y) == (112, 144):
                 tiles.append(node(14, struct.pack("<BBIBH", x, y, 70420, 9, 406)))
+            elif (x, y) == (116, 138):
+                # Vertical wall for ordinary automatic walking to hang a tapestry.
+                tiles.append(node(5, struct.pack("<BBBH", x, y, 9, 406), [node(6, struct.pack("<H", 1049))]))
             else:
                 tiles.append(node(5, struct.pack("<BBBH", x, y, 9, 406)))
     area = node(4, struct.pack("<HHB", 0, 0, 7), tiles)

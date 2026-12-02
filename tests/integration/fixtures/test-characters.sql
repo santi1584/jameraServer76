@@ -99,3 +99,10 @@ VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9540, 'Druid Visitor', 7601, 1, 1, 2, 1, 150, 150, 400, 32445, 32213, 8, '', 0, 3);
+
+-- The hanging route test sets both players beside an existing wall on its selected map.
+INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax, cap, posx, posy, posz, conditions, rank_id, town_id)
+VALUES (9833, 'Wall Walker', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3),
+       (9834, 'Wall Witness', 7601, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 0, 3);
+INSERT INTO player_items (player_id, sid, pid, itemtype, count, attributes)
+VALUES (9833, 101, 10, 1857, 1, '');

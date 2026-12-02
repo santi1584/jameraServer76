@@ -167,6 +167,41 @@ jobs:
         run: |
           sudo bash tests/check-sanitizer-reports.sh "$RUNNER_TEMP/sanitizer-reports"
 
+  route-abi:
+    name: Optional Rust route ABI and stock login
+    needs: duplicate-push
+    if: "!cancelled() && needs.duplicate-push.outputs.found != 'true' && (github.event_name != 'pull_request' || needs.duplicate-push.result == 'success')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: ./.github/actions/setup-builder
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          build-args: RUST_ROUTE=1
+          cache-from: type=gha,scope=otserv-route-amd64
+          cache-to: type=gha,scope=otserv-route-amd64,mode=max
+          tags: jamera-route-otserv:latest
+          load: true
+      - name: Require mismatched ABI refusal before game initialization
+        run: docker buildx build --platform linux/amd64 --build-arg RUST_ROUTE=1 --target route-abi-mismatch -f docker/Dockerfile .
+      - name: Verify stock login and compare real hanging-item routes
+        env:
+          JAMERA_EXPECT_ROUTE_ABI: '1'
+          JAMERA_ROUTE_PROFILE: '1'
+          JAMERA_TEST_PROJECT: jamera-route
+          JAMERA_TEST_NO_BUILD: '1'
+        run: |
+          python -m pip install -r tests/integration/requirements.txt
+          for world in small full; do
+            JAMERA_TEST_WORLD="$world" tests/run-integration-tests.sh -vs test_login_world.py test_hanging_route.py
+          done
+
   profile-world:
     name: Paired native world startup measurements
     if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'profile-world')

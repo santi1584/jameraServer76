@@ -267,6 +267,11 @@ public:
 	bool getPathTo(const Creature* creature, const Position& destPos,
 		std::list<Direction>& listDir, int32_t maxDist = -1);
 
+#ifdef OTSERV_RUST_ROUTE
+	void compareRustRoute(const Creature* creature, const Position& destination,
+		bool found, const std::list<Direction>& directions);
+#endif
+
 	bool getPathMatching(const Creature* creature, std::list<Direction>& dirList,
 		const FrozenPathingConditionCall& pathCondition, const FindPathParams& fpp);
 		
