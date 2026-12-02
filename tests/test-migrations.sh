@@ -43,6 +43,7 @@ saved_state() {
     # Compare existing values, including binary item attributes, without
     # depending on column order or printing any account/player records.
     sql "$1" -e '
+        SELECT id, SHA2(BINARY password, 256) FROM accounts ORDER BY id;
         SELECT id, account_id, HEX(name), posx, posy, posz, level, health
           FROM players ORDER BY id;
         SELECT player_id, sid, pid, itemtype, count, HEX(attributes)
@@ -70,6 +71,8 @@ run_migrations
 [[ $(sql ot_teste3 -e 'SELECT version FROM schema_migrations ORDER BY version') == "$(seq 1 "$latest")" ]]
 [[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM players') == "$players" ]]
 [[ $(saved_state ot_teste3) == "$original" ]]
+[[ $(sql ot_teste3 -e 'SELECT COUNT(*) FROM accounts WHERE password_scheme <> 0 OR password_scheme IS NULL') == 0 ]]
+
 mapfile -t dumps < <(find "$work/backups" -name '*.sql.gz')
 [[ ${#dumps[@]} == 1 ]]
 sql -e 'CREATE DATABASE restored'

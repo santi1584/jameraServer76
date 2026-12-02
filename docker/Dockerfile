@@ -25,6 +25,7 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     pkg-config \
     libboost-thread-dev libboost-regex-dev libboost-date-time-dev libboost-system-dev \
     libgmp-dev \
+    libsodium-dev \
     liblua5.1-0-dev \
     libxml2-dev \
     libmysqlclient-dev \
@@ -116,6 +117,7 @@ RUN set --; if [ "$SANITIZE" = 1 ]; then set -- libasan8 libubsan1; fi \
     libboost-date-time1.83.0 \
     libboost-filesystem1.83.0 \
     libgmp10 \
+    libsodium23 \
     liblua5.1-0 \
     libxml2 \
     libmysqlclient21 \
