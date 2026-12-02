@@ -65,7 +65,7 @@ void House::addTile(HouseTile* tile)
 	houseTiles.push_back(tile);
 }
 
-void House::setHouseOwner(uint32_t guid)
+void House::setHouseOwner(uint32_t guid, const std::string* storedName)
 {
 	if(isLoaded && houseOwner == guid)
 		return;
@@ -113,9 +113,9 @@ void House::setHouseOwner(uint32_t guid)
 	}
 
 	std::string name;
-	if(guid != 0 && IOPlayer::instance()->getNameByGuid(guid, name)){
+	if(guid != 0 && (storedName || IOPlayer::instance()->getNameByGuid(guid, name))){
 		houseOwner = guid;
-		houseOwnerName = name;
+		houseOwnerName = storedName ? *storedName : name;
 	}
 
 	updateDoorDescription();

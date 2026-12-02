@@ -147,32 +147,22 @@ bool ScriptEnviroment::saveGameState()
 bool ScriptEnviroment::loadGameState()
 {
     Database* db = Database::instance();
-    DBResult* result;
-    DBQuery query;
-    
-    if(!(result = db->storeQuery("SELECT COUNT(*) AS `count` FROM `global_storage`"))){
+    // An empty table yields a sentinel row. Read keys and values from one
+    // snapshot so concurrent commits cannot invalidate a separate row count.
+    DBResult* rows = db->storeQuery(
+        "SELECT g.`key` IS NOT NULL AS has_key, g.`key`, g.`value` "
+        "FROM (SELECT 1 AS sentinel) AS seed LEFT JOIN global_storage AS g ON 1=1");
+    if(!rows)
         return false;
-    }
-    
-    uint32_t count = result->getDataInt("count");
-    db->freeResult(result);
-    if(count == 0){
-        return true;
-    }
-    
-    if(!(result = db->storeQuery("SELECT * FROM `global_storage`"))){
-        return false;
-    }
-    
+
     do{
-        int32_t key = result->getDataInt("key");
-        int32_t value = result->getDataInt("value");
-        
-        m_globalStorageMap[key] = value;
-    }while(result->next());
-    
-    db->freeResult(result);
-    return true;
+        if(rows->getDataInt("has_key"))
+            m_globalStorageMap[rows->getDataInt("key")] = rows->getDataInt("value");
+    }while(rows->next());
+
+    const bool complete = !rows->hasReadError();
+    db->freeResult(rows);
+    return complete;
 }
 
 bool ScriptEnviroment::setCallbackId(int32_t callbackId, LuaScriptInterface* scriptInterface)
