@@ -99,3 +99,6 @@ VALUES (9798, 'Idle North Guard', 7600, 1, 1, 0, 1, 150, 150, 400, 0, 0, 0, '', 
 INSERT INTO players (id, name, account_id, group_id, sex, vocation, level, health, healthmax,
                      cap, posx, posy, posz, conditions, rank_id, town_id)
 VALUES (9540, 'Druid Visitor', 7601, 1, 1, 2, 1, 150, 150, 400, 32445, 32213, 8, '', 0, 3);
+
+INSERT INTO players (id,name,account_id,group_id,sex,vocation,level,experience,conditions,rank_id,town_id)
+VALUES (9828,'Formula Fixture',7600,1,1,0,8,0,'',0,3);

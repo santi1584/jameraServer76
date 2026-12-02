@@ -514,8 +514,8 @@ bool Commands::reloadInfo(Creature* creature, const std::string& cmd, const std:
 		if(player) player->sendTextMessage(MSG_STATUS_CONSOLE_BLUE, "Reloaded npcs.");
 	}
 	else if(param == "config"){
-		g_config.reload();
-		if(player) player->sendTextMessage(MSG_STATUS_CONSOLE_BLUE, "Reloaded config.");
+		const bool loaded = g_config.reload();
+		if(player) player->sendTextMessage(MSG_STATUS_CONSOLE_BLUE, loaded ? "Reloaded config." : "Config reload failed.");
 	}
 	else if(param == "talk" || param == "talkactions" || param == "talk actions" || param == "ta"){
 		g_talkactions->reload();

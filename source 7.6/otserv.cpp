@@ -31,7 +31,12 @@
 #include <boost/thread.hpp>
 #include <boost/asio.hpp>
 #include <stdlib.h>
+#include <cstdlib>
 #include <time.h>
+#if !defined(WIN32) && !defined(__NO_HOMEDIR_CONF__)
+#include <cerrno>
+#include <sys/stat.h>
+#endif
 
 #include "otsystem.h"
 #include "server.h"
@@ -375,24 +380,22 @@ void mainLoader(const CommandLineOptions& command_opts)
 
 	// read global config
 	std::cout << ":: Loading lua script " << configname << "... " << std::flush;
+	std::string configpath = configname;
 #if !defined(WIN32) && !defined(__NO_HOMEDIR_CONF__)
-	std::string configpath;
-	configpath = getenv("HOME");
-	configpath += "/.otserv/";
-	configpath += configname;
-	if (!g_config.loadFile(configname) && !g_config.loadFile(configpath))
-#else
-	if (!g_config.loadFile(configname))
+	struct stat primary;
+	const char* home = getenv("HOME");
+	if(home && *home && configname[0] != '/' && lstat(configname, &primary) == -1 && errno == ENOENT)
+		configpath = std::string(home) + "/.otserv/" + configname;
 #endif
+	if (!g_config.loadFile(configpath))
 	{
-		std::ostringstream os;
-#if !defined(WIN32) && !defined(__NO_HOMEDIR_CONF__)
-		os << "Unable to load " << configname << " or " << configpath;
-#else
-		os << "Unable to load " << configname;
+		std::cerr << "Unable to load " << configpath << std::endl;
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
 #endif
-		ErrorMessage(os.str());
-		exit(-1);
+		// The main thread is waiting on the loader's condition variable.
+		std::_Exit(EXIT_FAILURE);
 	}
 	std::cout << "[done]" << std::endl;
 	
