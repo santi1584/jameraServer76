@@ -609,10 +609,26 @@ void mainLoader(const CommandLineOptions& command_opts)
 
 	if(!g_game.loadMap(g_config.getString(ConfigManager::MAP_FILE),
 		g_config.getString(ConfigManager::MAP_KIND))){
-		exit(-1);
+		// Startup runs on the dispatcher. Its partial world must never enter
+		// the ordinary shutdown save or run static game teardown on this thread.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
 	}
 	
 	g_game.setGameState(GAME_STATE_INIT);
+	if(!g_game.loadGameState()){
+		std::cerr << "Unable to load global script storage; refusing to open the world." << std::endl;
+		// The loader runs on the dispatcher. Do not run game destructors or
+		// enter the ordinary save-on-shutdown path with an unloaded snapshot.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
+	}
 	g_game.loadPlayersRecord();
 
 	std::pair<uint32_t, uint32_t> IpNetMask;

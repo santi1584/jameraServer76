@@ -56,6 +56,7 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	if(!m_isLoaded) // info that must be loaded one time (unless we reset the modules involved)
 	{
 		m_confString[CONFIG_FILE] = _filename;
+		m_confBool[NPC_KEYWORD_HINTS] = getGlobalBoolean(L, "enableNpcKeywordHints", false);
 		// These settings might have been set from command line
 		if(m_confString[IP] == "")
 			m_confString[IP] = getGlobalString(L, "IP", "127.0.0.1");
@@ -158,11 +159,18 @@ bool ConfigManager::loadFile(const std::string& _filename)
 	m_confInteger[STATUSQUERY_TIMEOUT] = getGlobalNumber(L, "StatusTimeout", 30 * 1000);
 	
 	m_confInteger[CHANGESEX_PRICE] = getGlobalNumber(L, "changeSexPrice", 1);
+	m_confBool[PROTOCOL_CAPABILITIES] = getGlobalBoolean(L, "enableProtocolCapabilities", false);
+	// The NPC module enables its window for every value except Lua false.
+	lua_getglobal(L, "enableNpcShopWindow");
+	m_confBool[NPC_SHOP_WINDOW] = !lua_isboolean(L, -1) || lua_toboolean(L, -1);
+	lua_pop(L, 1);
+
 	m_confBool[CHANGESEX_ONLY_PREMIUM] = getGlobalBoolean(L, "changeSexOnlyPremium", true);
 	m_confInteger[SERVER_SAVE] = getGlobalNumber(L, "ServerSave", 2000 /*Padrão: A cada 2000 minutos */);
 	m_confInteger[PUSH_INTERVAL] = getGlobalNumber(L, "PushDelayInterval", 1000);
 	m_confBool[SPELLS_ORANGE] = getGlobalBoolean(L, "spellTalkInOrange", false);
 	m_confString[SERVER_PRIORITY] = getGlobalString(L, "serverPriority", "aboveNormal");
+	m_confBool[UPGRADE_PASSWORDS_TO_ARGON2ID] = getGlobalBoolean(L, "upgradePasswordsToArgon2id", false);
 	m_confBool[FREE_PREMIUM] = getGlobalBoolean(L, "freePremium", false);
     m_confString[TYPE_FORMULA] = getGlobalString(L, "ExpFormulaType", "original");
 	

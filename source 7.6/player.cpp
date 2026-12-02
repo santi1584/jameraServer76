@@ -187,6 +187,10 @@ Creature()
 
 Player::~Player()
 {
+	// Placement transfers these objects to the active list. Offline loads do not.
+	for(Condition* condition : storedConditionList)
+		delete condition;
+
 	for(int i = 0; i < 11; i++){
 		if(inventory[i]){
 			inventory[i]->setParent(NULL);

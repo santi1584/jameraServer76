@@ -204,6 +204,7 @@
     -- accounts password type
     -- options: plain, md5, sha1
     PasswordType = "plain"
+    upgradePasswordsToArgon2id = false
 
     -- max number of messages a player can say before getting muted (default 4), set to 0 to disable muting
     MaxMessageBuffer = 0
@@ -305,6 +306,13 @@
 	cleanCorpses = true
 	-- Clean pz area?
 	cleanPz = true
+
+	-- Send the enabled extensions to clients that opt in during game login.
+	-- See docs/protocol/capabilities.md.
+	enableProtocolCapabilities = false
+
+-- Offer public NPC dialogue keywords to clients that negotiate capabilities.
+enableNpcKeywordHints = false
 
 	--- NPC SHOP WINDOW ---
 

@@ -113,12 +113,10 @@ std::string DatabaseSQLite::_parse(const std::string &s)
 	for(uint32_t a = 0; a < s.length(); a++){
 		ch = s[a];
 
-		if(ch == '\''){
-			if(inString && s[a + 1] != '\'')
-				inString = false;
-			else
-				inString = true;
-		}
+		// SQLite represents a literal apostrophe as two adjacent quotes.
+		// Toggling for both keeps following punctuation inside the literal.
+		if(ch == '\'')
+			inString = !inString;
 
 		if(ch == '`' && !inString)
 			ch = '"';
@@ -275,13 +273,13 @@ const char* SQLiteResult::getDataStream(const std::string &s, unsigned long &siz
 
 bool SQLiteResult::next()
 {
-	// checks if after moving to next step we have a row result
-	return sqlite3_step(m_handle) == SQLITE_ROW;
+	const int step = sqlite3_step(m_handle);
+	m_readError = step != SQLITE_ROW && step != SQLITE_DONE;
+	return step == SQLITE_ROW;
 }
 
-SQLiteResult::SQLiteResult(sqlite3_stmt* stmt)
+SQLiteResult::SQLiteResult(sqlite3_stmt* stmt) : m_handle(stmt), m_readError(false)
 {
-	m_handle = stmt;
 	m_listNames.clear();
 
 	int32_t fields = sqlite3_column_count(m_handle);
