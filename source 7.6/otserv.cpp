@@ -121,8 +121,21 @@ void closeRunfile(void)
 }
 #endif
 
+#ifdef OTSERV_RUST_ROUTE
+#include <otserver.h>
+#endif
+
 int main(int argc, char *argv[])
 {
+#ifdef OTSERV_RUST_ROUTE
+	const uint32_t routeAbi = otserver_abi_version();
+	if(routeAbi != OTSERVER_ABI_VERSION){
+		std::cerr << "[Route shadow] ABI mismatch: expected " << OTSERVER_ABI_VERSION
+		          << ", library returned " << routeAbi << std::endl;
+		return EXIT_FAILURE;
+	}
+	std::cout << "[Route shadow] verified ABI " << routeAbi << std::endl;
+#endif
 	if(parseCommandLine(g_command_opts, std::vector<std::string>(argv, argv + argc)) == false){
 		return 0;
 	}

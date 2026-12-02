@@ -1,6 +1,9 @@
 """Read a player's first view from the batched 7.6 login frame."""
 
 
+import os
+
+
 def test_login_decodes_player_and_inventory(connect):
     conn = connect("Wire Test")
     state = conn.initial_state()
@@ -15,3 +18,9 @@ def test_login_decodes_player_and_inventory(connect):
     assert state.stats.level == 1
     assert state.skills == [(10, 0)] * 7
     assert state.effects == [(conn.position, 11)]
+
+
+def test_linked_route_abi_matches_the_requested_image(server_control):
+    # The standalone wire test above also works without Compose access.
+    expected = os.environ.get("JAMERA_EXPECT_ROUTE_ABI", "0") == "1"
+    assert ("[Route shadow] verified ABI 1" in server_control.logs()) == expected
