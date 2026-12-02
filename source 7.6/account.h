@@ -39,7 +39,6 @@ public:
   int32_t warnings;
   uint16_t getPremiumDaysLeft() const;
 
-  std::string password;
 
   std::list<std::string> charList;
 };

@@ -444,22 +444,6 @@ bool IOPlayer::savePlayer(Player* player)
 	}
 	db->freeResult(result);
 
-	//serialize conditions
-	PropWriteStream propWriteStream;
-
-	for(ConditionList::const_iterator it = player->conditions.begin(); it != player->conditions.end(); ++it){
-		if((*it)->isPersistent()){
-			if(!(*it)->serialize(propWriteStream)){
-				return false;
-			}
-
-			propWriteStream.ADD_UCHAR(CONDITIONATTR_END);
-		}
-	}
-
-	uint32_t conditionsSize;
-	const char* conditions = propWriteStream.getStream(conditionsSize);
-
 	//First, an UPDATE query to write the player itself
 	query.str("");
 	query << "UPDATE `players` SET `level` = " << player->level
@@ -487,12 +471,27 @@ bool IOPlayer::savePlayer(Player* player)
 	<< ", `lastlogin` = " << player->lastLoginSaved
 	<< ", `lastlogout` = " << player->lastLogout
 	<< ", `lastip` = " << player->lastip
-	<< ", `conditions` = " << db->escapeBlob(conditions, conditionsSize)
 	<< ", `loss_experience` = " << (int)player->getLossPercent(LOSS_EXPERIENCE)
 	<< ", `loss_mana` = " << (int)player->getLossPercent(LOSS_MANASPENT)
 	<< ", `loss_skills` = " << (int)player->getLossPercent(LOSS_SKILLTRIES)
 	<< ", `loss_items` = " << (int)player->getLossPercent(LOSS_ITEMS)
 	<< ", `balance` = " << player->balance;
+
+	// Offline rent, mail and banking update a never-placed player. Its saved
+	// conditions are dormant; only a player placed in the world owns active timers.
+	if(!player->isOffline()){
+		PropWriteStream stream;
+		for(Condition* condition : player->conditions){
+			if(!condition->isPersistent())
+				continue;
+			if(!condition->serialize(stream))
+				return false;
+			stream.ADD_UCHAR(CONDITIONATTR_END);
+		}
+		uint32_t size;
+		const char* data = stream.getStream(size);
+		query << ", `conditions` = " << db->escapeBlob(data, size);
+	}
 
 #ifdef __SKULLSYSTEM__
 	int32_t redSkullTime = 0;

@@ -21,4 +21,6 @@ dofile('tests/lua/test_buy.lua')
 dofile('tests/lua/test_sell.lua')
 dofile('tests/lua/test_conversational.lua')
 
+dofile('tests/lua/test_keyword_hints.lua')
+
 Test.summary()
