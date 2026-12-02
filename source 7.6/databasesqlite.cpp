@@ -39,7 +39,7 @@ extern ConfigManager g_config;
 
 /** DatabaseSQLite definitions */
 
-DatabaseSQLite::DatabaseSQLite()
+DatabaseSQLite::DatabaseSQLite() : m_handle(nullptr)
 {
 	m_connected = false;
 
@@ -56,7 +56,6 @@ DatabaseSQLite::DatabaseSQLite()
 	// Initialize sqlite
 	if( sqlite3_open(g_config.getString(ConfigManager::SQL_DB).c_str(), &m_handle) != SQLITE_OK){
 		std::cout << "Failed to initialize SQLite connection." << std::endl;
-		sqlite3_close(m_handle);
 	}
 	else{
 		m_connected = true;
