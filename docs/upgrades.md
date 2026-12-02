@@ -29,6 +29,7 @@ dump initializes an empty volume. Keep the current volume when rebuilding.
 | [#96, duplicate CI runs](https://github.com/santi1584/jameraServer76/pull/96) | CI checks an identical branch and PR tree once when the matching PR suite already exists. No operator action is required. |
 | [Pinned CI builder](https://github.com/santi1584/jameraServer76/issues/60) | CI retries a transient BuildKit image pull up to three times. No operator action is required. |
 | [#33, CI image reuse](https://github.com/santi1584/jameraServer76/pull/33) | No operator action required. CI now runs the integration suite against the image built in the same workflow. |
+| [Map cleanup](https://github.com/santi1584/jameraServer76/issues/107) | Manual and scheduled map cleanup return the count shown in the existing broadcast. The same item-removal rules apply. |
 | [#49, sanitizer checks](https://github.com/santi1584/jameraServer76/pull/49) | The instrumented image is for testing. Ordinary builds keep the existing command set, saved field layout and network wire format. No operator action is required. |
 | [#25, queued walking](https://github.com/santi1584/jameraServer76/pull/25) | An early step runs when the previous step ends. Stop-walk cancels a queued step. The existing 7.6 movement messages still work. |
 | [#76, batch saves](https://github.com/santi1584/jameraServer76/pull/76) | Large saves now include the last row after a full SQL batch. No migration is needed. A previously omitted row can only be recovered from another copy, such as an earlier backup. |
