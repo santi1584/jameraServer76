@@ -122,7 +122,8 @@ public:
 	void setRealPos(const Position& realPos) {m_realPos = realPos;}
 	Position getRealPos() {return m_realPos;}
 
-	void setNpc(Npc* npc) {m_curNpc = npc;}
+	void setNpc(Npc* npc, uint32_t speaker = 0) {m_curNpc = npc; m_npcSpeaker = speaker;}
+	uint32_t getNpcSpeaker() const {return m_npcSpeaker;}
 	Npc* getNpc() const {return m_curNpc;}
 
 	Thing* getThingByUID(uint32_t uid);
@@ -192,6 +193,7 @@ private:
 
 	//for npc scripts
 	Npc* m_curNpc;
+	uint32_t m_npcSpeaker;
 };
 
 class Position;

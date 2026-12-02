@@ -22,6 +22,7 @@
 #ifndef __OTSERV_GAME_H__
 #define __OTSERV_GAME_H__
 
+#include <atomic>
 #include <queue>
 #include <vector>
 #include <set>
@@ -473,7 +474,7 @@ public:
 	uint32_t cleanMap();
 	void beforeServerSave(uint32_t minutes);
 	void serverSaveNow();
-	void loadGameState();
+	bool loadGameState();
 	void refreshMap(Map::TileMap::iterator* begin = NULL, int clean_max = 0);
 	void proceduralRefresh(Map::TileMap::iterator* begin = NULL);
 
@@ -581,7 +582,7 @@ protected:
 	void checkPlayersRecord();
 	uint16_t lastPlayersRecord;
 
-	GameState_t gameState;
+	std::atomic<GameState_t> gameState;
 	bool shutdownSaveFailed = false;
 	WorldType_t worldType;
 

@@ -50,6 +50,7 @@ public:
 protected:
 	void disconnectClient(uint8_t error, const char* message);
 	
+	void sendCharacterList(uint32_t account, uint32_t clientip, uint32_t serverip);
 	bool parseFirstPacket(NetworkMessage& msg);
 
 	#ifdef __DEBUG_NET_DETAIL__

@@ -78,6 +78,7 @@ protected:
 	static int luaSetNpcState(lua_State *L);
 	static int luaGetNpcName(lua_State *L);
 	static int luaGetNpcParameter(lua_State *L);
+	static int luaSendKeywordHints(lua_State *L);
 	static int luaOpenShopWindow(lua_State *L);
 	static int luaCloseShopWindow(lua_State *L);
 	static int luaSendShopGoods(lua_State *L);
