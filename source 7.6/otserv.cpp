@@ -617,6 +617,16 @@ void mainLoader(const CommandLineOptions& command_opts)
 	}
 	
 	g_game.setGameState(GAME_STATE_INIT);
+	if(!g_game.loadGameState()){
+		std::cerr << "Unable to load global script storage; refusing to open the world." << std::endl;
+		// The loader runs on the dispatcher. Do not run game destructors or
+		// enter the ordinary save-on-shutdown path with an unloaded snapshot.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
+	}
 	g_game.loadPlayersRecord();
 
 	std::pair<uint32_t, uint32_t> IpNetMask;
