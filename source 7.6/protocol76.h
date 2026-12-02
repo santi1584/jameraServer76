@@ -22,6 +22,7 @@
 #ifndef __OTSERV_PROTOCOL76_H__
 #define __OTSERV_PROTOCOL76_H__
 
+#include <atomic>
 #include <string>
 #include "protocol.h"
 #include "enums.h"
@@ -191,6 +192,7 @@ private:
 
 	void sendShopWindow(const std::string& npcName, const ShopInfoList& itemList);
 	void sendShopGoods();
+	void sendNpcKeywordHints(uint32_t npcId, const std::vector<std::string>& words);
 	void sendCloseShopWindow();
 
 	void sendTextWindow(uint32_t windowTextId, Item* item, uint16_t maxlen, bool canWrite);
@@ -330,6 +332,9 @@ private:
 
 	bool m_debugAssertSent;
 	bool m_acceptPackets;
+	bool m_requestedCapabilities = false;
+	bool m_offeredNpcHints = false;
+	std::atomic<bool> m_subscribedNpcHints{false};
 };
 
 #endif

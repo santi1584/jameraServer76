@@ -29,6 +29,7 @@
 #include <stdlib.h>
 
 #include "player.h"
+#include "logger.h"
 #include "ioplayer.h"
 #include "ioaccount.h"
 #include "game.h"
@@ -186,6 +187,10 @@ Creature()
 
 Player::~Player()
 {
+	// Placement transfers these objects to the active list. Offline loads do not.
+	for(Condition* condition : storedConditionList)
+		delete condition;
+
 	for(int i = 0; i < 11; i++){
 		if(inventory[i]){
 			inventory[i]->setParent(NULL);
@@ -1496,7 +1501,7 @@ void Player::onCreatureDisappear(const Creature* creature, uint32_t stackpos, bo
 		}
 		if(!saved){
 			g_game.reportSaveFailure();
-			std::cout << "Error while saving player: " << getName() << std::endl;
+			Logger::writeConsole(LOGTYPE_ERROR, "Error while saving player: " + getName());
 		}
 
 #ifdef __DEBUG_PLAYERS__

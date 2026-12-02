@@ -37,6 +37,8 @@
 #include "server.h"
 
 #include "game.h"
+#include "logger.h"
+#include "dailysave.h"
 #include "status.h"
 #include "monsters.h"
 #include "ioplayer.h"
@@ -245,14 +247,15 @@ int main(int argc, char *argv[])
 	boost::asio::signal_set stopSignals(service, SIGTERM, SIGINT);
 	stopSignals.async_wait([](const boost::system::error_code& error, int signal) {
 		if(!error){
-			std::cout << "[Shutdown] Received signal " << signal << std::endl;
+			Logger::writeConsole(LOGTYPE_EVENT, "[Shutdown] Received signal " + std::to_string(signal));
 			Dispatcher::getDispatcher().addTask(createTask(
 				boost::bind(&Game::beginShutdown, &g_game, false)));
 		}
 	});
 #endif
 	Server server(service, INADDR_ANY, port);
-	std::cout << "[done]" << std::endl << ":: Tibia World RPG OldSchool Server Running..." << std::endl;
+	std::cout << "[done]" << std::endl;
+	Logger::writeConsole(LOGTYPE_EVENT, ":: Tibia World RPG OldSchool Server Running...");
 	g_server = &server;
 	server.run();
 	if(g_game.getGameState() == GAME_STATE_SHUTDOWN){
@@ -526,14 +529,10 @@ void mainLoader(const CommandLineOptions& command_opts)
         }
         
         uint32_t warnBefore = g_config.getNumber(ConfigManager::SAVE_WARN_BEFORE);
-        uint32_t msToSave;
-        uint32_t time = ((minutes * 60000) + ((hours * 60000) * 60)) - (timeValues->tm_sec * 1000);
-        if(time < (warnBefore * 60000)){
-            warnBefore = 60 - (timeValues->tm_min + 1);
-            msToSave = 60000 - (timeValues->tm_sec * 1000);}
-        else
-            msToSave = (((minutes * 60000) + ((hours * 60000) * 60)) - (warnBefore * 60000)) - (timeValues->tm_sec * 1000);
-        
+        const uint32_t remainingMs = (hours * 60 + minutes) * 60000 - timeValues->tm_sec * 1000;
+        const uint32_t msToSave = firstSaveWarningDelay(remainingMs, timeValues->tm_min,
+            timeValues->tm_sec, warnBefore);
+
         Scheduler::getScheduler().addEvent(createSchedulerTask(msToSave, 
             boost::bind(&Game::beforeServerSave, &g_game, warnBefore)));
             
@@ -610,10 +609,26 @@ void mainLoader(const CommandLineOptions& command_opts)
 
 	if(!g_game.loadMap(g_config.getString(ConfigManager::MAP_FILE),
 		g_config.getString(ConfigManager::MAP_KIND))){
-		exit(-1);
+		// Startup runs on the dispatcher. Its partial world must never enter
+		// the ordinary shutdown save or run static game teardown on this thread.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
 	}
 	
 	g_game.setGameState(GAME_STATE_INIT);
+	if(!g_game.loadGameState()){
+		std::cerr << "Unable to load global script storage; refusing to open the world." << std::endl;
+		// The loader runs on the dispatcher. Do not run game destructors or
+		// enter the ordinary save-on-shutdown path with an unloaded snapshot.
+#if !defined(__WINDOWS__)
+		if(!g_command_opts.runfile.empty())
+			closeRunfile();
+#endif
+		std::_Exit(EXIT_FAILURE);
+	}
 	g_game.loadPlayersRecord();
 
 	std::pair<uint32_t, uint32_t> IpNetMask;

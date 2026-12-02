@@ -38,6 +38,7 @@
 #include "monster.h"
 #include "npc.h"
 #include "game.h"
+#include "logger.h"
 #include "tile.h"
 #include "house.h"
 #include "actions.h"
@@ -138,7 +139,6 @@ void Game::setGameState(GameState_t newState)
 					ConfigManager::DATA_DIRECTORY) + "/raids/raids.xml");
 				Raids::getInstance()->startup();
 				
-				loadGameState();
 				break;
 			}
 
@@ -200,8 +200,11 @@ void Game::callMapSave()
         return;
 
     uint64_t start = OTSYS_TIME();
-    getMap()->saveMap();
-    std::cout << "[Map Save] Map has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+    if(getMap()->saveMap())
+        Logger::writeConsole(LOGTYPE_EVENT, "[Map Save] Map has been saved in " +
+                             std::to_string(OTSYS_TIME() - start) + " ms.");
+    else
+        Logger::writeConsole(LOGTYPE_ERROR, "[Map Save] Failed to save map");
 
     uint32_t mapSaveFrequence = g_config.getNumber(ConfigManager::MAP_SAVE_FREQUENCE);
     if(mapSaveFrequence > 0){
@@ -236,12 +239,14 @@ void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
     //IOPlayer::instance()->clearDeaths();
     
 	//save all players online
+    uint32_t failedPlayers = 0;
     if(savePlayers)
 	{
 		for(AutoList<Player>::listiterator it = Player::listPlayer.list.begin(); it != Player::listPlayer.list.end(); ++it)
 		{
 			(*it).second->loginPosition = (*it).second->getPosition();
-			IOPlayer::instance()->savePlayer((*it).second);
+			if(!IOPlayer::instance()->savePlayer((*it).second))
+				++failedPlayers;
 		}
 	}
 	
@@ -257,12 +262,20 @@ void Game::persistGameState(bool saveMap, bool savePlayers, bool settleRent)
     const bool savedStorage = ScriptEnviroment::saveGameState();
     
     //show message
-    if(!savedHouses || !savedStorage){
+    if(failedPlayers || !savedHouses || !savedStorage){
         reportSaveFailure();
-        std::cerr << "[Server Save] Failed to save " << (!savedHouses ? "houses " : "")
-                  << (!savedStorage ? "global storage" : "") << std::endl;
+        std::ostringstream failure;
+        failure << "[Server Save] Failed to save ";
+        if(failedPlayers)
+            failure << "players (" << failedPlayers << ") ";
+        if(!savedHouses)
+            failure << "houses ";
+        if(!savedStorage)
+            failure << "global storage";
+        Logger::writeConsole(LOGTYPE_ERROR, failure.str());
     }else if(!shutdownSaveFailed){
-        std::cout << "[Server Save] Server has been saved in " << OTSYS_TIME() - start << " ms." << std::endl;
+        Logger::writeConsole(LOGTYPE_EVENT, "[Server Save] Server has been saved in " +
+                             std::to_string(OTSYS_TIME() - start) + " ms.");
     }
          
 
@@ -351,9 +364,9 @@ void Game::serverSaveNow()
     }
 } 
 
-void Game::loadGameState()
+bool Game::loadGameState()
 {
-	ScriptEnviroment::loadGameState();
+	return ScriptEnviroment::loadGameState();
 }
 
 int Game::loadMap(std::string filename, std::string filekind)
@@ -4507,7 +4520,7 @@ void Game::resetCommandTag()
 
 void Game::shutdown()
 {
-	std::cout << "Shutting down server...";
+	Logger::writeConsole(LOGTYPE_EVENT, "Shutting down server...");
 	
 	g_bans.clearTemporaryBans();
 
@@ -4516,7 +4529,6 @@ void Game::shutdown()
 	if(g_server){
 		g_server->stop();
 	}
-	std::cout << "[done]" << std::endl;
 }
 
 void Game::finishShutdown()

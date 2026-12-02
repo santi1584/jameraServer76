@@ -8,6 +8,10 @@ docs
 AGENTS.md
 tests/*
 !tests/test-db-transaction.cpp
+!tests/test-sqlite-cursor.cpp
+!tests/test-sqlite-text.cpp
+!tests/test-lifecycle-log.cpp
+!tests/test-daily-save-clock.cpp
 **/README.md
 **/*.log
 **/__pycache__

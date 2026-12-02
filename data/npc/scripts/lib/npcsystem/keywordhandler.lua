@@ -188,6 +188,28 @@ if(KeywordHandler == nil) then
 	end
 	
 	-- Returns the root keywordnode
+	-- Follow dispatch order conservatively. A custom matcher or an earlier
+	-- matching pattern can intercept a public literal. Never run callbacks.
+	function KeywordHandler:isFirstLiteralReply(candidate, topic)
+		local current = self:getLastNode()
+		local root = self:getRoot()
+		while current do
+			for _, node in pairs(current.children) do
+				if node.keywords.callback then return false end
+				if node:checkMessage(topic) then return node == candidate end
+			end
+			if current == root or KEYWORD_BEHAVIOR == BEHAVIOR_SIMPLE then return false end
+			if KEYWORD_BEHAVIOR == BEHAVIOR_COMPLEX then
+				current = current:getParent()
+			elseif KEYWORD_BEHAVIOR == BEHAVIOR_NORMAL_EXTENDED and current == self:getLastNode() then
+				current = current:getParent() or root
+			else
+				current = root
+			end
+		end
+		return false
+	end
+
 	function KeywordHandler:getRoot()
 		return self.root
 	end
