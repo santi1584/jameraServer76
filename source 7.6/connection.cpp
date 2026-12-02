@@ -28,20 +28,21 @@
 #include "scheduler.h"
 #include "connection.h"
 
+#include <algorithm>
 #include <boost/bind.hpp>
 
 #ifdef __ENABLE_SERVER_DIAGNOSTIC__
 uint32_t Connection::connectionCount = 0;
 #endif
 
-Connection* ConnectionManager::createConnection(boost::asio::io_service& io_service)
+Connection* ConnectionManager::createConnection(boost::asio::io_service& io_service, int packetRate)
 {
 	#ifdef __DEBUG_NET_DETAIL__
 	std::cout << "Create new Connection" << std::endl;
 	#endif
 
 	boost::recursive_mutex::scoped_lock lockClass(m_connectionManagerLock);
-	Connection* connection = new Connection(io_service);
+	Connection* connection = new Connection(io_service, packetRate);
 	m_connections.push_back(connection);
 	return connection;
 }
@@ -290,6 +291,22 @@ void Connection::parseHeader(const boost::system::error_code& error)
 	m_connectionLock.unlock();
 }
 
+bool Connection::consumePacketCredit()
+{
+	if(m_packetRate == 0)
+		return true;
+
+	const auto now = std::chrono::steady_clock::now();
+	const std::chrono::duration<double> elapsed = now - m_packetUpdate;
+	m_packetUpdate = now;
+	m_packetCredit = std::min<double>(m_packetRate, m_packetCredit + elapsed.count() * m_packetRate);
+	if(m_packetCredit < 1)
+		return false;
+
+	--m_packetCredit;
+	return true;
+}
+
 void Connection::parsePacket(const boost::system::error_code& error)
 {
 	m_connectionLock.lock();
@@ -302,6 +319,11 @@ void Connection::parsePacket(const boost::system::error_code& error)
 	}
 
 	if(!error){
+		if(!consumePacketCredit()){
+			closeConnection();
+			m_connectionLock.unlock();
+			return;
+		}
 		// Protocol selection
 		if(!m_protocol){
 			// Protocol depends on the first byte of the packet

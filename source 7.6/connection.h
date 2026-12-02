@@ -23,6 +23,7 @@
 
 #include "definitions.h"
 #include <boost/asio.hpp>
+#include <chrono>
 #include <boost/utility.hpp>
 #include <boost/shared_ptr.hpp>
 #include <boost/thread.hpp>
@@ -58,7 +59,7 @@ public:
 		return &instance;
 	}
 	
-	Connection* createConnection(boost::asio::io_service& io_service);
+	Connection* createConnection(boost::asio::io_service& io_service, int packetRate);
 	void releaseConnection(Connection* connection);
 	void closeAll(Connection* pendingAccept);
 	bool empty();
@@ -87,7 +88,8 @@ public:
 	};
 	
 private:
-	Connection(boost::asio::io_service& io_service) : m_service(io_service), m_socket(io_service)
+	Connection(boost::asio::io_service& io_service, int packetRate)
+	    : m_service(io_service), m_socket(io_service), m_packetRate(packetRate), m_packetCredit(packetRate)
 	{
 		m_refCount = 0;
 		m_protocol = NULL;
@@ -128,6 +130,7 @@ public:
 	int32_t unRef() {return --m_refCount;}
 
 private:
+	bool consumePacketCredit();
 	struct PendingPassword;
 	void pollPassword(const std::shared_ptr<PendingPassword>& pending);
 	void checkPassword(const std::shared_ptr<PendingPassword>& pending, const boost::system::error_code& error);
@@ -150,6 +153,9 @@ private:
 	NetworkMessage m_msg;
 	boost::asio::io_service& m_service;
 	boost::asio::ip::tcp::socket m_socket;
+	const int m_packetRate;
+	double m_packetCredit;
+	std::chrono::steady_clock::time_point m_packetUpdate;
 	bool m_socketClosed;
 
 	bool m_writeError;

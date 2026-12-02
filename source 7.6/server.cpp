@@ -28,8 +28,8 @@
 #include "outputmessage.h"
 #include "protocol.h"
 
-Server::Server(boost::asio::io_service& service, uint32_t serverip, uint16_t port)
-: m_io_service(service), m_drainTimer(service), m_pendingAccept(NULL)
+Server::Server(boost::asio::io_service& service, uint32_t serverip, uint16_t port, int packetRate)
+: m_io_service(service), m_drainTimer(service), m_pendingAccept(NULL), m_packetRate(packetRate)
 {
 	m_isOpen = true;
 	m_acceptor = NULL;
@@ -56,7 +56,7 @@ void Server::accept()
 		#endif
 		return;
 	}
-	Connection* connection = ConnectionManager::getInstance()->createConnection(m_io_service);
+	Connection* connection = ConnectionManager::getInstance()->createConnection(m_io_service, m_packetRate);
 	m_pendingAccept = connection;
 
 	m_acceptor->async_accept(connection->getHandle(),

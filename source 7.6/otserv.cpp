@@ -252,7 +252,7 @@ int main(int argc, char *argv[])
 		}
 	});
 #endif
-	Server server(service, INADDR_ANY, port);
+	Server server(service, INADDR_ANY, port, g_config.getNumber(ConfigManager::MAX_PACKETS_PER_SECOND));
 	std::cout << "[done]" << std::endl << ":: Tibia World RPG OldSchool Server Running..." << std::endl;
 	g_server = &server;
 	server.run();
