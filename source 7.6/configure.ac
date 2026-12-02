@@ -144,6 +144,9 @@ AC_CHECK_LIB(boost_date_time-gcc-mt, main, , [
 #check boost asio
 AC_CHECK_HEADERS([boost/asio.hpp], ,[AC_MSG_ERROR("boost::asio header not found.")])
 
+AC_CHECK_HEADERS([sodium.h],[],[AC_MSG_ERROR("libsodium headers missing")])
+AC_CHECK_LIB(sodium, crypto_pwhash_str_needs_rehash,[],[AC_MSG_ERROR("libsodium with Argon2id support required")])
+
 #check lua 5.1
 PKG_CHECK_MODULES(LUA, lua5.1 >= 5.1, , [
 	AC_CHECK_HEADERS([lua.h],[],[AC_MSG_ERROR("lua header not found.")])

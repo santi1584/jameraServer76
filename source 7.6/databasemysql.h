@@ -39,6 +39,7 @@ public:
 	DatabaseMySQL();
 	DATABASE_VIRTUAL ~DatabaseMySQL();
 
+	DATABASE_VIRTUAL bool replaceLegacyPassword(uint32_t id, const std::string& previous, const std::string& encoded);
 	DATABASE_VIRTUAL bool getParam(DBParam_t param);
 
 	DATABASE_VIRTUAL bool beginTransaction();
